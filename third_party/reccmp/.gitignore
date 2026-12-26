@@ -1,0 +1,24 @@
+# Python
+build
+*.egg-info/
+*.pyc
+*.pyo
+__pycache__/
+dist
+/.venv*
+/.pytest_cache
+/pytest_cache
+
+# VS Code
+.vscode/
+
+# General
+dev_config.json
+ghidra_import.log
+
+# Rust
+/target
+reccmp/_native.*.so
+reccmp/_native.so
+reccmp/_native.pyd
+reccmp/_native.pdb

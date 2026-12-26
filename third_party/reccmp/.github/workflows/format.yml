@@ -1,0 +1,86 @@
+name: Format
+
+on: [push, pull_request]
+
+jobs:
+  python-format:
+    name: 'Python Format'
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.15'
+
+    - name: Install python libraries
+      shell: bash
+      id: install
+      run: |
+        pip install -e ".[tests]"
+
+    - name: Run black
+      if: ${{ always() && steps.install.outcome == 'success' }}
+      shell: bash
+      run: black --check .
+
+    - name: Run pylint
+      if: ${{ always() && steps.install.outcome == 'success' }}
+      shell: bash
+      run: pylint reccmp tests webui
+
+    - name: Run mypy
+      if: ${{ always() && steps.install.outcome == 'success' }}
+      shell: bash
+      run: mypy ./reccmp ./tests ./webui
+
+    - name: Run codespell
+      if: ${{ always() && steps.install.outcome == 'success' }}
+      shell: bash
+      run: |
+        codespell \
+          --ignore-multiline-regex \
+            '# codespell:ignore-begin.*?codespell:ignore-end *\n' \
+          --ignore-regex remote-checkin-comment \
+          -L SEH \
+          -S "./tests/cvdump_sample/*.txt","package-lock.json" \
+          ./reccmp ./tests ./webui
+
+  rust-format:
+    name: 'Rust Format'
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run rustfmt
+      shell: bash
+      run: cargo fmt --check
+
+    - name: Run clippy
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: cargo clippy --locked -- -D warnings
+
+  js-format:
+    name: 'Javascript Format'
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install dependencies
+      working-directory: ./webui
+      run: |
+        npm ci
+
+    - name: Biome Format (tests)
+      working-directory: ./webui
+      run: |
+        npm run lint
+
+    - name: TypeScript
+      working-directory: ./webui
+      run: |
+        npx tsc

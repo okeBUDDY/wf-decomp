@@ -1,0 +1,65 @@
+name: Test
+
+on:
+  workflow_call:
+
+jobs:
+  fetch-deps:
+    name: Prepare sample binary files
+    uses: ./.github/workflows/binfiles.yml
+
+  test:
+    name: '${{ matrix.platform.name }} ${{ matrix.python-version }}'
+    runs-on: ${{ matrix.platform.os }}
+    needs: fetch-deps
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        platform:
+          - { name: 'Windows', os: 'windows-latest' }
+          - { name: 'Linux',   os: 'ubuntu-latest' }
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+
+    - name: Restore sample binaries
+      id: cache
+      uses: actions/cache/restore@v6
+      with:
+        enableCrossOsArchive: true
+        path: binfiles
+        key: binfiles
+
+    - name: Download reccmp build
+      uses: actions/download-artifact@v8
+      with:
+        name: dist-${{ runner.os }}-x64
+        path: dist
+
+    - name: Install python libraries
+      shell: bash
+      run: |
+        pip install "$(ls dist/*.whl)[tests]"
+
+    - name: Run unit tests
+      shell: bash
+      run: |
+        pytest --binfiles=binfiles --require-binfiles
+
+  rust:
+    name: 'Rust'
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run Rust unit tests
+      shell: bash
+      run: cargo test --locked

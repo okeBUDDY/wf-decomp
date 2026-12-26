@@ -1,0 +1,524 @@
+import logging
+import difflib
+import struct
+from itertools import zip_longest
+from typing import Callable, Iterator
+from typing_extensions import Self
+from reccmp.project.detect import RecCmpTarget
+from reccmp.report import ReccmpReportEntity, ReccmpStatusReport
+from reccmp.report.diff import EntityCompareResult, RawDiffOutput
+from reccmp.parser.marker import ProjectAliases, normalize_project_aliases
+from reccmp.dir import source_code_search
+from reccmp.compare.functions import FunctionComparator
+from reccmp.formats import (
+    Image,
+    NEImage,
+    PEImage,
+    TextFile,
+    detect_image,
+)
+from reccmp.cvdump import Cvdump, HybridCvdump, TypesDb, CvdumpAnalysis
+from reccmp.analysis import find_pointers
+from reccmp.types import EntityType, ImageId
+from reccmp.compare.event import (
+    ReccmpReportProtocol,
+    create_logging_wrapper,
+)
+from .match_msvc import (
+    match_lines,
+    match_symbols,
+    match_functions,
+    match_vtables,
+    match_static_variables,
+    match_variables,
+    match_strings,
+    match_ref,
+    match_imports,
+)
+from .db import EntityDb, ReccmpEntity, ReccmpMatch
+from .lines import LinesDb
+from .analyze import (
+    create_imports,
+    create_import_thunks,
+    create_thunks,
+    create_analysis_floats,
+    create_analysis_strings,
+    create_analysis_vtordisps,
+    create_crt_functions,
+    create_seh_entities,
+    complete_partial_floats,
+    complete_partial_strings,
+    match_entry,
+    match_exports,
+    import_sections,
+)
+from .ingest import (
+    load_cvdump,
+    load_cvdump_lines,
+    load_markers,
+    load_data_sources,
+)
+from .mutate import (
+    name_thunks,
+    unique_names_for_overloaded_functions,
+    match_crt_startup,
+    set_max_size,
+)
+from .verify import (
+    check_vtables,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class Compare:
+    # pylint: disable=too-many-instance-attributes
+    _db: EntityDb
+    _lines_db: LinesDb
+    code_files: list[TextFile]
+    cvdump_analysis: CvdumpAnalysis
+    orig_bin: Image
+    recomp_bin: Image
+    report: ReccmpReportProtocol
+    target_id: str
+    src_encoding: str
+    bin_encoding: str
+    types: TypesDb
+    function_comparator: FunctionComparator
+    data_sources: list[TextFile]
+    project_aliases: ProjectAliases
+
+    # pylint: disable=too-many-arguments
+    # pylint: disable=too-many-positional-arguments
+    def __init__(
+        self,
+        orig_bin: Image,
+        recomp_bin: Image,
+        pdb_file: CvdumpAnalysis,
+        target_id: str,
+        encoding: str | None = None,
+        code_files: list[TextFile] | None = None,
+        data_sources: list[TextFile] | None = None,
+        project_aliases: ProjectAliases | None = None,
+    ):
+        self.orig_bin = orig_bin
+        self.recomp_bin = recomp_bin
+        self.cvdump_analysis = pdb_file
+        self.target_id = target_id
+        self.src_encoding = encoding or "utf-8"
+        self.bin_encoding = encoding or "latin1"
+        self.project_aliases = normalize_project_aliases(project_aliases or {})
+
+        if isinstance(code_files, list):
+            self.code_files = code_files
+        else:
+            self.code_files = []
+
+        if isinstance(data_sources, list):
+            self.data_sources = data_sources
+        else:
+            self.data_sources = []
+
+        self._lines_db = LinesDb()
+        self._db = EntityDb()
+
+        # For now, just redirect match alerts to the logger.
+        self.report = create_logging_wrapper(logger)
+
+        self.types = pdb_file.types
+
+        self.function_comparator = FunctionComparator(
+            self._db,
+            self._lines_db,
+            self.orig_bin,
+            self.recomp_bin,
+            self.report,
+            self.types,
+            is_32bit=not isinstance(self.orig_bin, NEImage),
+        )
+
+    def run_ne(self):
+        load_markers(
+            self.code_files,
+            self._lines_db,
+            self.orig_bin,
+            self.target_id,
+            self._db,
+            self.bin_encoding,
+            self.project_aliases,
+            self.report,
+        )
+
+        load_data_sources(self._db, self.data_sources)
+
+        # Match using PDB and annotation data
+        match_symbols(self._db, self.report, truncate=True)
+        match_functions(self._db, self.report, truncate=True)
+        match_vtables(self._db, self.report)
+        match_static_variables(self._db, self.report)
+        match_variables(self._db, self.report)
+        match_lines(self._db, self._lines_db, self.report)
+
+        # Detect floats first to eliminate potential overlap with string data
+        for img_id, binfile in (
+            (ImageId.ORIG, self.orig_bin),
+            (ImageId.RECOMP, self.recomp_bin),
+        ):
+            create_imports(self._db, img_id, binfile)
+            create_import_thunks(self._db, img_id, binfile)
+            import_sections(self._db, img_id, binfile)
+
+        match_imports(self._db)
+
+        for img_id in (ImageId.ORIG, ImageId.RECOMP):
+            set_max_size(self._db, img_id)
+
+        match_ref(self._db, self.report)
+        unique_names_for_overloaded_functions(self._db)
+
+        match_strings(self._db, self.report)
+
+    def run(self):
+        if isinstance(self.orig_bin, NEImage):
+            self.run_ne()
+            return
+
+        if not isinstance(self.orig_bin, PEImage) or not isinstance(
+            self.recomp_bin, PEImage
+        ):
+            return
+
+        # Each task creates new entities or overwrites existing data.
+        # The tasks are ordered roughly according to the principle
+        # of highest-to-lowest confidence of data validity.
+        load_cvdump(self.cvdump_analysis, self._db, self.recomp_bin)
+        load_cvdump_lines(self.cvdump_analysis, self._lines_db, self.recomp_bin)
+
+        match_entry(self._db, self.orig_bin, self.recomp_bin)
+
+        load_markers(
+            self.code_files,
+            self._lines_db,
+            self.orig_bin,
+            self.target_id,
+            self._db,
+            self.bin_encoding,
+            self.project_aliases,
+            self.report,
+        )
+
+        load_data_sources(self._db, self.data_sources)
+
+        # Match using PDB and annotation data
+        truncate = self.cvdump_analysis.truncate_symbols
+        match_symbols(self._db, self.report, truncate=truncate)
+        match_functions(self._db, self.report, truncate=truncate)
+        match_vtables(self._db, self.report)
+        match_static_variables(self._db, self.report)
+        match_variables(self._db, self.report)
+        match_lines(self._db, self._lines_db, self.report)
+
+        # Detect floats first to eliminate potential overlap with string data
+        for img_id, binfile in (
+            (ImageId.ORIG, self.orig_bin),
+            (ImageId.RECOMP, self.recomp_bin),
+        ):
+            create_imports(self._db, img_id, binfile)
+            create_import_thunks(self._db, img_id, binfile)
+            create_seh_entities(self._db, img_id, binfile)
+            create_thunks(self._db, img_id, binfile)
+            create_analysis_vtordisps(self._db, img_id, binfile)
+            create_crt_functions(self._db, img_id, binfile)
+            import_sections(self._db, img_id, binfile)
+
+        match_imports(self._db)
+        match_exports(self._db, self.orig_bin, self.recomp_bin)
+
+        for img_id in (ImageId.ORIG, ImageId.RECOMP):
+            set_max_size(self._db, img_id)
+
+        match_crt_startup(self._db, self.orig_bin, self.recomp_bin)
+        check_vtables(self._db)
+        match_ref(self._db, self.report)
+        unique_names_for_overloaded_functions(self._db)
+        name_thunks(self._db)
+
+        # Search for const data values and read bytes from the binaries.
+        # This happens last because establishing all other entities first
+        # will reduce false positives. For each address presumed to be a
+        # float or string, skip if there is an existing entity at the address.
+        for img_id, binfile in (
+            (ImageId.ORIG, self.orig_bin),
+            (ImageId.RECOMP, self.recomp_bin),
+        ):
+            # Complete partial entities first so they get assigned a size.
+            # This will help prevent us from creating junk entities for substring addresses.
+            complete_partial_floats(self._db, img_id, binfile)
+            complete_partial_strings(self._db, img_id, binfile, self.bin_encoding)
+            # Some float consts may appear to be strings.
+            # Detect floats first because we can identify them with more confidence
+            # and this eliminates them from consideration as strings.
+            pointers = find_pointers(binfile)
+            create_analysis_floats(self._db, img_id, binfile, pointers.keys())
+            create_analysis_strings(
+                self._db, img_id, binfile, set(pointers.values()), self.bin_encoding
+            )
+
+        match_strings(self._db, self.report)
+
+    @classmethod
+    def from_target(cls, target: RecCmpTarget) -> Self:
+        origfile = detect_image(filepath=target.original_path)
+        recompfile = detect_image(filepath=target.recompiled_path)
+
+        logger.info("Parsing %s ...", target.recompiled_pdb)
+        cvdump_class = HybridCvdump if target.options.pdb_parser != "cvdump" else Cvdump
+        cvdump = (
+            cvdump_class(str(target.recompiled_pdb))
+            .lines()
+            .globals()
+            .publics()
+            .symbols()
+            .section_contributions()
+            .modules()
+            .types()
+            .run()
+        )
+        pdb_file = CvdumpAnalysis(cvdump, recompfile)
+
+        code_paths = source_code_search(target.source_paths)
+        code_files = list(
+            TextFile.from_files(
+                code_paths, allow_error=True, encoding=target.encoding or "utf-8"
+            )
+        )
+
+        data_sources = list(
+            TextFile.from_files(
+                target.data_sources,
+                allow_error=True,
+                encoding=target.encoding or "utf-8",
+            )
+        )
+
+        project_aliases = {target.target_id: target.marker_aliases}
+
+        compare = cls(
+            origfile,
+            recompfile,
+            pdb_file,
+            target_id=target.target_id,
+            encoding=target.encoding,
+            data_sources=data_sources,
+            code_files=code_files,
+            project_aliases=project_aliases,
+        )
+        compare.run()
+        return compare
+
+    def _compare_vtable(self, match: ReccmpMatch) -> EntityCompareResult:
+        recomp_size = match.any_size(ImageId.RECOMP)
+
+        # The vtable size should always be a multiple of 4 because that
+        # is the pointer size. If it is not (for whatever reason)
+        # it would cause iter_unpack to blow up so let's just fix it.
+        if recomp_size % 4 != 0:
+            logger.warning(
+                "Vtable for class %s has irregular size %d", match.name, recomp_size
+            )
+            recomp_size = 4 * (recomp_size // 4)
+
+        # The PDB doesn't record a size for the vtable itself, so the recomp
+        # size is an estimate: it's either the gap between this symbol and the
+        # next, or the size listed in cvdump's SECTION CONTRIBUTIONS output.
+        # Either estimate can include alignment padding after the table, and
+        # reading the orig table with the padded size would run past the
+        # actual end of the table. Just use the orig size if known.
+        orig_size = match.size(ImageId.ORIG)
+        if orig_size is None:
+            orig_size = recomp_size
+        elif orig_size % 4 != 0:
+            logger.warning(
+                "Vtable for class %s has irregular orig size %d", match.name, orig_size
+            )
+            orig_size = 4 * (orig_size // 4)
+
+        orig_table = self.orig_bin.read(match.orig_addr, orig_size)
+        recomp_table = self.recomp_bin.read(match.recomp_addr, recomp_size)
+
+        orig_addrs = [t for (t,) in struct.iter_unpack("<L", orig_table)]
+        recomp_addrs = [t for (t,) in struct.iter_unpack("<L", recomp_table)]
+
+        # Trailing null entries on the recomp side are alignment padding, not
+        # virtual functions missing from orig, so drop them. Non-null entries
+        # past the end of the orig table are kept: these are virtual functions
+        # that only exist in recomp, and zip_longest will show them with
+        # "(no match)" on the orig side.
+        while len(recomp_addrs) > len(orig_addrs) and recomp_addrs[-1] == 0:
+            recomp_addrs.pop()
+
+        raw_addrs = zip_longest(orig_addrs, recomp_addrs)
+
+        def match_text(m: ReccmpEntity | None, raw_addr: int | None = None) -> str:
+            """Format the function reference at this vtable index as text.
+            If we have not identified this function, we have the option to
+            display the raw address. This is only worth doing for the original addr
+            because we should always be able to identify the recomp function.
+            If the original function is missing then this probably means that the class
+            should override the given function from the superclass, but we have not
+            implemented this yet.
+            """
+
+            if m is not None:
+                orig = hex(m.orig_addr) if m.orig_addr is not None else "no orig"
+                recomp = (
+                    hex(m.recomp_addr) if m.recomp_addr is not None else "no recomp"
+                )
+                return f"({orig} / {recomp})  :  {m.best_name()}"
+
+            if raw_addr is not None:
+                return f"0x{raw_addr:x} from orig not annotated."
+
+            return "(no match)"
+
+        orig_text: list[str] = []
+        recomp_text: list[str] = []
+        ratio = 0.0
+        n_entries = 0
+
+        # Now compare each pointer from the two vtables.
+        for raw_orig, raw_recomp in raw_addrs:
+            orig = (
+                self._db.get(ImageId.ORIG, raw_orig) if raw_orig is not None else None
+            )
+            recomp = (
+                self._db.get(ImageId.RECOMP, raw_recomp)
+                if raw_recomp is not None
+                else None
+            )
+
+            if (
+                orig is not None
+                and recomp is not None
+                and orig.recomp_addr == recomp.recomp_addr
+            ):
+                ratio += 1
+
+            n_entries += 1
+            orig_text.append(match_text(orig, raw_orig))
+            recomp_text.append(match_text(recomp))
+
+        ratio = ratio / float(n_entries) if n_entries > 0 else 0.0
+
+        opcodes = difflib.SequenceMatcher(
+            None,
+            orig_text,
+            recomp_text,
+        ).get_opcodes()
+
+        # TODO: Assumes 32-bit pointers. (GH #573)
+        return EntityCompareResult(
+            diff=RawDiffOutput(
+                codes=opcodes,
+                orig_addrs=[match.orig_addr + i * 4 for i in range(n_entries)],
+                recomp_addrs=[match.recomp_addr + i * 4 for i in range(n_entries)],
+                orig_text=orig_text,
+                recomp_text=recomp_text,
+            ),
+            match_ratio=ratio,
+        )
+
+    def _compare_entity(self, ent: ReccmpEntity) -> ReccmpReportEntity | None:
+        """Router for comparison type"""
+        assert ent.orig_addr is not None
+
+        if isinstance(ent, ReccmpMatch) and ent.any_size() == 0:
+            return None
+
+        if ent.entity_type is None:
+            return None
+
+        if isinstance(ent, ReccmpMatch):
+            match ent.entity_type:
+                case EntityType.FUNCTION | EntityType.VTORDISP:
+                    result = self.function_comparator.compare_function(ent)
+                case EntityType.VTABLE:
+                    result = self._compare_vtable(ent)
+                case _:
+                    result = EntityCompareResult()
+        else:
+            result = EntityCompareResult()
+
+        # Consumers should add a placeholder name
+        name = ent.best_name() or ""
+
+        return ReccmpReportEntity(
+            orig_addr=ent.orig_addr,
+            name=name,
+            accuracy=result.match_ratio,
+            type=ent.entity_type,
+            recomp_addr=ent.recomp_addr,
+            is_effective_match=result.is_effective_match,
+            is_stub=ent.get("stub", False) if ent.matched else False,
+            is_library=ent.get("library", False),
+            rdiff=result.diff,
+        )
+
+    ## Public API
+
+    def get_all(self) -> Iterator[ReccmpEntity]:
+        return self._db.get_all()
+
+    def get_functions(self) -> Iterator[ReccmpMatch]:
+        return self._db.get_functions()
+
+    def get_vtables(self) -> Iterator[ReccmpMatch]:
+        return self._db.get_matches_by_type(EntityType.VTABLE)
+
+    def get_variables(self) -> Iterator[ReccmpMatch]:
+        return self._db.get_matches_by_type(EntityType.DATA)
+
+    def compare_address(self, addr: int) -> ReccmpReportEntity | None:
+        match = self._db.get_one_match(addr)
+        if match is None:
+            return None
+
+        return self._compare_entity(match)
+
+    def compare_all(
+        self, filter_fn: Callable[[ReccmpEntity], bool] | None = None
+    ) -> Iterator[ReccmpReportEntity]:
+        for ent in self._db.all(ImageId.ORIG):
+            # Thunks are excluded from the report. They always match 100% because
+            # they are paired up using the destination of their JMP instruction.
+            if ent.entity_type not in (
+                EntityType.FUNCTION,
+                EntityType.VTORDISP,
+                EntityType.VTABLE,
+            ):
+                continue
+
+            # Should filter matched and unmatched entities
+            # so our counts are accurate.
+            if filter_fn and not filter_fn(ent):
+                continue
+
+            diff = self._compare_entity(ent)
+            if diff is not None:
+                yield diff
+
+    def compare_vtables(self) -> Iterator[ReccmpReportEntity]:
+        for match in self.get_vtables():
+            diff = self._compare_entity(match)
+            if diff is not None:
+                yield diff
+
+    def to_report(
+        self, filename: str, filter_fn: Callable[[ReccmpEntity], bool] | None = None
+    ) -> ReccmpStatusReport:
+        """Creates a ReccmpStatusReport using the current reccmp state."""
+        report = ReccmpStatusReport(filename=filename)
+        for match in self.compare_all(filter_fn):
+            report.add_match(match)
+
+        return report

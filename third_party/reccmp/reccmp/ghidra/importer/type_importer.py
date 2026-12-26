@@ -1,0 +1,587 @@
+import logging
+from typing import Callable, Iterator, NamedTuple, TypeVar, cast
+
+# Disable spurious warnings in vscode / pylance
+# pyright: reportMissingModuleSource=false
+
+# pylint: disable=too-many-return-statements # a `match` would be better, but for now we are stuck with Python 3.9
+# pylint: disable=no-else-return # Not sure why this rule even is a thing, this is great for checking exhaustiveness
+
+from ghidra.program.flatapi import FlatProgramAPI
+from ghidra.program.model.data import (
+    ArrayDataType,
+    CategoryPath,
+    DataType,
+    DataTypeConflictHandler,
+    Enum,
+    EnumDataType,
+    StructureDataType,
+    StructureInternal,
+    TypeDef,
+    TypedefDataType,
+    ComponentOffsetSettingsDefinition,
+)
+
+from reccmp.cvdump.types import ClassInfo, CvdumpKeyError, TypeInfo, TypeKind
+from reccmp.compare.type_layout import disjoint_members
+from reccmp.cvdump.cvinfo import VOID_POINTER_BY_MODE, CVInfoTypeEnum, CvdumpTypeKey
+
+from .entity_names import NamespacePath, SanitizedEntityName, sanitize_name
+from .exceptions import (
+    TypeNotFoundError,
+    TypeNotFoundInGhidraError,
+    TypeNotImplementedError,
+    StructModificationError,
+)
+from .ghidra_helper import (
+    add_data_type_or_reuse_existing,
+    category_path_of,
+    get_or_add_pointer_type,
+    get_ghidra_type,
+    get_or_create_class_namespace,
+)
+from .pdb_extraction import PdbFunctionExtractor
+from .type_conversion import get_scalar_ghidra_type
+
+logger = logging.getLogger(__name__)
+
+
+class GhidraFieldListItem(NamedTuple):
+    """Using a Ghidra DataType instead of the Cvdump type key from FieldListItem"""
+
+    type: DataType
+    name: str
+    offset: int
+
+
+class PdbTypeImporter:
+    """Allows PDB types to be imported into Ghidra."""
+
+    def __init__(
+        self,
+        api: FlatProgramAPI,
+        extraction: PdbFunctionExtractor,
+        ignore_types: set[str],
+    ):
+        self.api = api
+        self.extraction = extraction
+        self.ignore_types = ignore_types
+        # tracks the structs/classes we have already started to import, otherwise we run into infinite recursion
+        self.handled_structs: set[SanitizedEntityName] = set()
+
+        # tracks the enums we have already handled for the sake of efficiency
+        self.handled_enums: dict[SanitizedEntityName, Enum] = {}
+
+    @property
+    def types(self):
+        return self.extraction.compare.types
+
+    def import_pdb_type_into_ghidra(
+        self, type_index: CvdumpTypeKey, *, as_base_class: bool = False
+    ) -> DataType:
+        """
+        Recursively imports a type from the PDB into Ghidra.
+        @param type_index Either a scalar type like `T_INT4(...)` or a PDB reference like `0x10ba`
+        @param as_base_class If `True`, the current invocation
+            imports a superclass to be embedded in some derived class. Virtual inheritance may
+            be involved: Let's say we have `class C: B` and `class B: virtual A`. Then cvdump
+            reports a size for B that includes both B's fields as well as the A contained at an offset within B,
+            which is not the correct structure to be contained in C. Therefore, we need to create a "slim" version of B
+            that fits inside C.
+            This value should always be `False` when the referenced type is not a class.
+        """
+        try:
+            type_pdb = self.types.get(type_index)
+        except CvdumpKeyError as e:
+            raise TypeNotFoundError(
+                f"Failed to find referenced type '{type_index:#x}'"
+            ) from e
+
+        if (
+            type_pdb.kind
+            in (TypeKind.STRUCT, TypeKind.CLASS, TypeKind.UNION, TypeKind.ENUM)
+            and type_pdb.size is None
+        ):
+            # A null size tells us that `type_index` is a forward reference with a broken link.
+            return self._import_forward_ref_without_target(type_pdb)
+
+        if type_pdb.kind in (TypeKind.STRUCT, TypeKind.CLASS):
+            return self._import_class_or_struct(type_pdb, as_base_class)
+
+        assert (
+            not as_base_class
+        ), f"Tried to import {type_index} ({type_pdb.kind}) as base class"
+
+        if type_pdb.kind == TypeKind.SCALAR:
+            return self._import_scalar_type(type_pdb.key)
+        elif type_pdb.kind == TypeKind.POINTER:
+            return get_or_add_pointer_type(
+                self.api,
+                self.import_pdb_type_into_ghidra(self.types.element_type(type_pdb.key)),
+            )
+        elif type_pdb.kind == TypeKind.ARRAY:
+            return self._import_array(type_pdb)
+        elif type_pdb.kind == TypeKind.ENUM:
+            return self._import_enum(type_pdb)
+        elif type_pdb.kind == TypeKind.FUNCTION:
+            logger.warning(
+                "Not implemented: Function-valued type will be replaced by void: %s",
+                type_pdb,
+            )
+            return self._import_scalar_type(CVInfoTypeEnum.T_VOID)
+        elif type_pdb.kind == TypeKind.UNION:
+            return self._import_union(type_pdb)
+        else:
+            raise TypeNotImplementedError(type_pdb)
+
+    def _import_scalar_type(self, type_key: CvdumpTypeKey) -> DataType:
+        # Scalars need to be added to the database explicitly since there can be multiple
+        # non-identical instances of the same scalar. See the failing unit tests if you remove the wrapper.
+        return add_data_type_or_reuse_existing(
+            self.api, get_scalar_ghidra_type(type_key)
+        )
+
+    def _import_forward_ref_without_target(self, type_pdb: TypeInfo) -> DataType:
+        logger.warning(
+            "Replacing forward ref without target by typedef to void: %s", type_pdb
+        )
+        assert type_pdb.name is not None
+        return self._get_or_create_data_type(
+            sanitize_name(type_pdb.name),
+            "typedef",
+            TypeDef,
+            lambda categoryPath, name: TypedefDataType(
+                categoryPath, name, self._import_scalar_type(CVInfoTypeEnum.T_VOID)
+            ),
+        )
+
+    def _import_array(self, type_pdb: TypeInfo) -> DataType:
+        inner_type = self.import_pdb_type_into_ghidra(
+            self.types.element_type(type_pdb.key)
+        )
+
+        array_total_bytes = type_pdb.size
+        assert array_total_bytes is not None
+        data_type_size = inner_type.getLength()
+        array_length, modulus = divmod(array_total_bytes, data_type_size)
+        assert (
+            modulus == 0
+        ), f"Data type size {data_type_size} does not divide array size {array_total_bytes}"
+
+        return ArrayDataType(inner_type, array_length, 0)
+
+    def _import_union(self, type_pdb: TypeInfo) -> DataType:
+        raw_name = type_pdb.name
+        assert raw_name is not None
+        expected_size = type_pdb.size
+        type_name_with_namespace = sanitize_name(raw_name)
+
+        try:
+            logger.debug("Dereferencing union %s", type_pdb)
+            union_type = get_ghidra_type(self.api, type_name_with_namespace)
+            assert (
+                union_type.getLength() == expected_size
+            ), f"Wrong size of existing union type '{raw_name}': expected {expected_size}, got {union_type.getLength()}"
+            return union_type
+        except TypeNotFoundInGhidraError as e:
+            # We have so few instances, it is not worth implementing this
+            raise TypeNotImplementedError(
+                f"Writing union types is not supported. Please add by hand: {type_pdb}"
+            ) from e
+
+    def _import_enum(self, type_pdb: TypeInfo) -> DataType:
+        underlying_type = self.import_pdb_type_into_ghidra(
+            self.types.underlying_type(type_pdb.key)
+        )
+
+        type_name = type_pdb.name
+        assert type_name is not None
+
+        result = self._get_or_create_enum_data_type(
+            type_name, underlying_type.getLength()
+        )
+        # clear existing variant if there are any
+        for existing_variant in result.getNames():
+            result.remove(existing_variant)
+
+        for variant in self.types.enum_variants(type_pdb.key):
+            result.add(variant.name, variant.value)
+
+        return result
+
+    def _import_class_or_struct(
+        self,
+        type_in_pdb: TypeInfo,
+        as_base_class: bool = False,
+    ) -> DataType:
+        class_size = type_in_pdb.size
+        raw_name = type_in_pdb.name
+        assert class_size is not None
+        assert raw_name is not None
+        class_info = self.types.class_info(type_in_pdb.key)
+        # Virtual inheritance requires that struct members are arranged in this order:
+        #
+        # 1. Members from non-virtual base classes.
+        # 2. Members from the derived class.
+        # 3. Members from virtual base classes.
+        #
+        # If this class has a direct virtual base class and we are creating it as the base for something else
+        # (i.e. if `as_base_class` is True) then we need to create a "slim" copy that contains only the
+        # non-virtual base classes and its own members.
+        make_slim = as_base_class and len(class_info.virtual_bases) > 0
+        if make_slim:
+            raw_name += "_vbase_slim"
+        sanitized_name = sanitize_name(raw_name)
+
+        if sanitized_name in self.handled_structs:
+            logger.debug(
+                "Class has been handled or is being handled: %s",
+                sanitized_name,
+            )
+            return get_ghidra_type(self.api, sanitized_name)
+
+        logger.debug("--- Beginning to import class/struct '%s'", sanitized_name)
+
+        # Add as soon as we start to avoid infinite recursion.
+        # We use tuples because they are hashable
+        self.handled_structs.add(sanitized_name)
+
+        # We need a class/namespace for the class itself, not just for its parent,
+        # so we need to add the base name to the second argument
+        get_or_create_class_namespace(
+            self.api,
+            NamespacePath((*sanitized_name.namespace_path, sanitized_name.base_name)),
+        )
+
+        if raw_name in self.ignore_types:
+            # Respect ignore-list
+            try:
+                result = get_ghidra_type(self.api, sanitized_name)
+                logger.info(
+                    "Skipping import of class '%s' because it is on the ignore list",
+                    sanitized_name,
+                )
+                return result
+            except TypeNotFoundInGhidraError:
+                logger.warning(
+                    "Importing class '%s' despite it being on the ignore list because it is not present in Ghidra.",
+                    sanitized_name,
+                )
+
+        new_ghidra_struct = self._get_or_create_struct_data_type(
+            sanitized_name, class_size
+        )
+
+        if (old_size := new_ghidra_struct.getLength()) != class_size:
+            logger.warning(
+                "Existing class %s had incorrect size %d. Setting to %d...",
+                sanitized_name,
+                old_size,
+                class_size,
+            )
+
+        logger.info("Adding class data type %s", sanitized_name)
+        logger.debug("Class information: %s", type_in_pdb)
+
+        components: list[GhidraFieldListItem] = []
+        components.extend(self._get_components_from_base_classes(type_in_pdb.key))
+        # can be missing when no new fields are declared
+        components.extend(
+            self._get_components_from_members(type_in_pdb.key, class_info)
+        )
+        components.extend(
+            self._get_components_from_vbase(
+                class_info, sanitized_name, new_ghidra_struct
+            )
+        )
+
+        components.sort(key=lambda c: c.offset)
+
+        if make_slim:
+            assert (
+                len(components) > 0
+            ), f"Error: {sanitized_name} should not be empty. There must be at least one direct or indirect vbase pointer."
+            last_component = components[-1]
+            class_size = last_component.offset + last_component.type.getLength()
+
+        self._overwrite_struct(
+            sanitized_name,
+            new_ghidra_struct,
+            class_size,
+            components,
+        )
+
+        logger.info("Finished importing class %s", sanitized_name)
+
+        return new_ghidra_struct
+
+    def _get_components_from_base_classes(
+        self, type_key: CvdumpTypeKey
+    ) -> Iterator[GhidraFieldListItem]:
+        for super_type, offset in self.types.base_classes(type_key).items():
+            ghidra_type = self.import_pdb_type_into_ghidra(
+                super_type, as_base_class=True
+            )
+
+            yield GhidraFieldListItem(
+                type=ghidra_type,
+                offset=offset,
+                name="base" if offset == 0 else f"base_{ghidra_type.getName()}",
+            )
+
+    def _get_components_from_members(
+        self, type_key: CvdumpTypeKey, class_info: ClassInfo
+    ) -> Iterator[GhidraFieldListItem]:
+        if class_info.vftable_type is not None:
+            vftable_mode = self.types.pointer_mode(class_info.vftable_type)
+            yield GhidraFieldListItem(
+                type=self.import_pdb_type_into_ghidra(
+                    VOID_POINTER_BY_MODE[vftable_mode]
+                ),
+                offset=0,
+                name="vftable",
+            )
+
+        for member in disjoint_members(self.types, type_key):
+            yield GhidraFieldListItem(
+                type=self.import_pdb_type_into_ghidra(member.type),
+                offset=member.offset,
+                name=member.name,
+            )
+
+    def _get_components_from_vbase(
+        self,
+        class_info: ClassInfo,
+        sanitized_name: SanitizedEntityName,
+        current_type: StructureInternal,
+    ) -> Iterator[GhidraFieldListItem]:
+        if class_info.vbptr_offset is not None and any(
+            x.direct for x in class_info.virtual_bases
+        ):
+            vbaseptr_type = get_or_add_pointer_type(
+                self.api,
+                self._import_vbaseptr(current_type, sanitized_name, class_info),
+            )
+            yield GhidraFieldListItem(
+                type=vbaseptr_type,
+                offset=class_info.vbptr_offset,
+                name="vbase_offset",
+            )
+
+    def _import_vbaseptr(
+        self,
+        current_type: StructureInternal,
+        sanitized_name: SanitizedEntityName,
+        class_info: ClassInfo,
+    ) -> StructureInternal:
+        pointer_size = 4  # hard-code to 4 because of 32 bit
+
+        components = [
+            GhidraFieldListItem(
+                offset=0,
+                type=get_or_add_pointer_type(self.api, current_type),
+                name="o_self",
+            )
+        ]
+        for vbase in class_info.virtual_bases:
+            vbase_ghidra_type = self.import_pdb_type_into_ghidra(vbase.type)
+
+            type_name = vbase_ghidra_type.getName()
+
+            vbase_ghidra_pointer = get_or_add_pointer_type(self.api, vbase_ghidra_type)
+            vbase_ghidra_pointer_typedef: DataType = TypedefDataType(
+                vbase_ghidra_pointer.getCategoryPath(),
+                f"{type_name}PtrOffset",
+                vbase_ghidra_pointer,
+            )
+            # Set a default value of -4 for the pointer offset. While this appears to be correct in many cases,
+            # it does not always lead to the best decompile. It can be fine-tuned by hand; the next function call
+            # makes sure that we don't overwrite this value on re-running the import.
+            ComponentOffsetSettingsDefinition.DEF.setValue(
+                vbase_ghidra_pointer_typedef.getDefaultSettings(), -4
+            )
+
+            vbase_ghidra_pointer_typedef = add_data_type_or_reuse_existing(
+                self.api, vbase_ghidra_pointer_typedef
+            )
+
+            components.append(
+                GhidraFieldListItem(
+                    offset=vbase.index * pointer_size,
+                    type=vbase_ghidra_pointer_typedef,
+                    name=f"o_{type_name}",
+                )
+            )
+
+        size = len(components) * pointer_size
+
+        # Turns e.g. `SomeNamespace::LegoAnimActor` into `SomeNamespace::LegoAnimActor::VBasePtr`
+        vbase_ptr_type_name = SanitizedEntityName(
+            NamespacePath((*sanitized_name.namespace_path, sanitized_name.base_name)),
+            "VBasePtr",
+        )
+
+        new_ghidra_struct = self._get_or_create_struct_data_type(
+            vbase_ptr_type_name, size
+        )
+
+        self._overwrite_struct(
+            vbase_ptr_type_name,
+            new_ghidra_struct,
+            size,
+            components,
+        )
+
+        return new_ghidra_struct
+
+    def _overwrite_struct(
+        self,
+        sanitized_name: SanitizedEntityName,
+        new_ghidra_struct: StructureInternal,
+        class_size: int,
+        components: list[GhidraFieldListItem],
+    ):
+        new_ghidra_struct.deleteAll()
+        new_ghidra_struct.growStructure(class_size)
+
+        # this case happened e.g. for IUnknown, which linked to an (incorrect) existing library, and some other types as well.
+        # Unfortunately, we don't get proper error handling for read-only types.
+        # However, we really do NOT want to do this every time because the type might be self-referential and partially imported.
+        if new_ghidra_struct.getLength() != class_size:
+            new_ghidra_struct = self._delete_and_recreate_struct_data_type(
+                sanitized_name, class_size, new_ghidra_struct
+            )
+
+        for component in components:
+            offset: int = component.offset
+            logger.debug("Adding component %s to class: %s", component, sanitized_name)
+
+            try:
+                # Make sure there is room for the new structure and that we have no collision.
+                existing_type = new_ghidra_struct.getComponentAt(offset)
+                assert (
+                    existing_type is not None
+                ), f"Struct collision: Offset {offset} in {sanitized_name} is overlapped by another component"
+
+                if existing_type.getDataType().getName() != "undefined":
+                    # collision of structs beginning in the same place -> likely due to unions
+                    logger.warning(
+                        "Struct collision: Offset %d of %s already has a field (likely an inline union)",
+                        offset,
+                        sanitized_name,
+                    )
+
+                new_ghidra_struct.replaceAtOffset(
+                    offset,
+                    component.type,
+                    -1,  # set to -1 for fixed-size components
+                    component.name,  # name
+                    cast(
+                        str, None
+                    ),  # comment (the headers are lacking nullability information)
+                )
+            except Exception as e:
+                raise StructModificationError(sanitized_name) from e
+
+    def _get_or_create_enum_data_type(
+        self, type_name: str, enum_type_size: int
+    ) -> Enum:
+        enum_type_name_with_namespace = sanitize_name(type_name)
+
+        if (
+            known_enum := self.handled_enums.get(enum_type_name_with_namespace, None)
+        ) is not None:
+            return known_enum
+
+        result = self._get_or_create_data_type(
+            enum_type_name_with_namespace,
+            "enum",
+            Enum,
+            lambda categoryPath, name: EnumDataType(categoryPath, name, enum_type_size),
+        )
+        self.handled_enums[enum_type_name_with_namespace] = result
+        return result
+
+    def _get_or_create_struct_data_type(
+        self, sanitized_name: SanitizedEntityName, class_size: int
+    ) -> StructureInternal:
+        return self._get_or_create_data_type(
+            sanitized_name,
+            "class/struct",
+            StructureInternal,
+            lambda category_path, class_name: StructureDataType(
+                category_path, class_name, class_size
+            ),
+        )
+
+    T = TypeVar("T", bound=DataType)
+
+    def _get_or_create_data_type(
+        self,
+        sanitized_name: SanitizedEntityName,
+        readable_name_of_type_category: str,
+        expected_type: type[T],
+        new_instance_callback: Callable[[CategoryPath, str], T],
+    ) -> T:
+        """
+        Checks if a data type provided under the given name exists in Ghidra.
+        Creates one using `new_instance_callback` if there is not.
+        Also verifies the data type.
+
+        Note that the return value of `addDataType()` is not the same instance as the input
+        even if there is no name collision.
+        """
+
+        data_type_manager = self.api.getCurrentProgram().getDataTypeManager()
+        category_path = category_path_of(sanitized_name.namespace_path)
+
+        try:
+            data_type = get_ghidra_type(self.api, sanitized_name)
+            logger.debug(
+                "Found existing %s type %s under category path %s",
+                readable_name_of_type_category,
+                sanitized_name,
+                data_type.getCategoryPath(),
+            )
+        except TypeNotFoundInGhidraError:
+            logger.info(
+                "Creating new %s data type %s",
+                readable_name_of_type_category,
+                sanitized_name,
+            )
+            data_type = data_type_manager.addDataType(
+                new_instance_callback(category_path, sanitized_name.base_name),
+                DataTypeConflictHandler.KEEP_HANDLER,
+            )
+
+        assert isinstance(
+            data_type, expected_type
+        ), f"Found existing type named {sanitized_name} that is not a {readable_name_of_type_category}"
+        return data_type
+
+    def _delete_and_recreate_struct_data_type(
+        self,
+        sanitized_name: SanitizedEntityName,
+        class_size: int,
+        existing_data_type: DataType,
+    ) -> StructureInternal:
+        logger.warning(
+            "Failed to modify data type %s. Will try to delete the existing one and re-create the imported one.",
+            sanitized_name,
+        )
+
+        category_path = category_path_of(sanitized_name.namespace_path)
+
+        assert (
+            self.api.getCurrentProgram().getDataTypeManager().remove(existing_data_type)
+        ), f"Failed to delete and re-create data type {sanitized_name}"
+        data_type: DataType = StructureDataType(
+            category_path, str(sanitized_name), class_size
+        )
+        data_type = (
+            self.api.getCurrentProgram()
+            .getDataTypeManager()
+            .addDataType(data_type, DataTypeConflictHandler.KEEP_HANDLER)
+        )
+        assert isinstance(data_type, StructureInternal)  # for type checking
+        return data_type
