@@ -1,6 +1,6 @@
 #include "thread.h"
 
-// 0x40fca0
+// FUNCTION: WF 0x40fca0
 void Thread::Stop() {
   running_ = 0;
   if (handle_ != NULL) {
@@ -21,7 +21,7 @@ void Thread::Stop() {
   id_ = 0;
 }
 
-// 0x40fd20
+// FUNCTION: WF 0x40fd20
 DWORD WINAPI Thread::ThreadProc(void* param) {
   Thread* thread = static_cast<Thread*>(param);
   thread->exit_code_ = thread->Run();

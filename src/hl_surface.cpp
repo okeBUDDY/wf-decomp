@@ -10,12 +10,19 @@
 #include "hl_image.h"
 #include "hl_window.h"
 
-Graphics* HLSurface::graphics_;         // 0x468f70
-DDPIXELFORMAT HLSurface::formats_[3];   // 0x468f10
-short HLSurface::format_codes_[3];      // 0x468f80
-unsigned int HLSurface::texture_caps_;  // 0x468f74
-short HLSurface::max_texture_width_;    // 0x468f78
-short HLSurface::max_texture_height_;   // 0x468f7c
+// GLOBAL: WF 0x468f70
+Graphics* HLSurface::graphics_;
+// GLOBAL: WF 0x468f10
+DDPIXELFORMAT HLSurface::formats_[3];
+// GLOBAL: WF 0x468f80
+short HLSurface::format_codes_[3];
+// GLOBAL: WF 0x468f74
+unsigned int HLSurface::texture_caps_;
+// GLOBAL: WF 0x468f78
+short HLSurface::max_texture_width_;
+// GLOBAL: WF 0x468f7c
+short HLSurface::max_texture_height_;
+// GLOBAL: WF 0x45d2b8
 short HLSurface::format_order_[kFormatKinds][kFormatsPerKind] = {
     {k565, k5551, k555, k4444, k888, k8880, k8888, 0},
     {k565, k555, k5551, k4444, k888, k8880, k8888, 0},
@@ -23,9 +30,9 @@ short HLSurface::format_order_[kFormatKinds][kFormatsPerKind] = {
     {k4444, k8888, k5551, k555, k565, k888, k8880, 0},
     {k4444, k8888, k5551, k565, k555, k888, k8880, 0},
     {k8888, k4444, k5551, k888, k8880, k565, k555, 0},
-};  // 0x45d2b8
+};
 
-// 0x40b570
+// FUNCTION: WF 0x40b570
 short HLSurface::GetFormatCode(const DDPIXELFORMAT* format) {
   switch (format->dwRGBBitCount) {
     case 32:
@@ -58,7 +65,7 @@ short HLSurface::GetFormatCode(const DDPIXELFORMAT* format) {
   return 0;
 }
 
-// 0x40b680
+// FUNCTION: WF 0x40b680
 HRESULT CALLBACK HLSurface::EnumTextureFormatProc(DDPIXELFORMAT* format,
                                                   void* context) {
   HLSurface* surface = static_cast<HLSurface*>(context);
@@ -77,7 +84,7 @@ HRESULT CALLBACK HLSurface::EnumTextureFormatProc(DDPIXELFORMAT* format,
   return DDENUMRET_OK;
 }
 
-// 0x40b710
+// FUNCTION: WF 0x40b710
 void HLSurface::Clear() {
   if (surface_ == NULL) {
     return;
@@ -94,7 +101,7 @@ void HLSurface::Clear() {
   }
 }
 
-// 0x40b780
+// FUNCTION: WF 0x40b780
 void HLSurface::Print(int x, int y, const char* text, COLORREF color,
                       const char* face, int height, int bold, int italic,
                       RECT* rect) {
@@ -125,7 +132,7 @@ void HLSurface::Print(int x, int y, const char* text, COLORREF color,
   surface_->ReleaseDC(dc);
 }
 
-// 0x40b920
+// FUNCTION: WF 0x40b920
 HLSurface::HLSurface() {
   surface_ = NULL;
   locked_bits_ = NULL;
@@ -137,7 +144,7 @@ HLSurface::HLSurface() {
   id_ = -1;
 }
 
-// 0x40b970
+// FUNCTION: WF 0x40b970
 void HLSurface::Attach(unsigned short mode) {
   if (surface_ == NULL) {
     return;
@@ -169,7 +176,7 @@ void HLSurface::Attach(unsigned short mode) {
       desc.ddpfPixelFormat.dwRGBBitCount, format_codes_[format_]);
 }
 
-// 0x40ba80
+// FUNCTION: WF 0x40ba80
 void HLSurface::Release() {
   if (surface_ == NULL) {
     return;
@@ -193,10 +200,10 @@ void HLSurface::Release() {
   mode_ = 0;
 }
 
-// 0x40bb10
 // The kind is chosen with an if/else (a ternary shifts the scratch registers
 // of the EnumTextureFormats calls and the Log() arguments by one), and
 // width_ is restored before height_ (that decides the two stack slots).
+// FUNCTION: WF 0x40bb10
 int HLSurface::InitTextureFormats(IDirect3DDevice7* device) {
   // The format search keeps its state in width_ (the kind of
   // format_order_) and height_ (the best index so far).
@@ -271,7 +278,7 @@ int HLSurface::InitTextureFormats(IDirect3DDevice7* device) {
   return result;
 }
 
-// 0x40bda0
+// FUNCTION: WF 0x40bda0
 int HLSurface::Create(int width, int height, unsigned short mode) {
   if (graphics_ == NULL || surface_ != NULL) {
     // "cannot make the surface"
@@ -345,7 +352,6 @@ int HLSurface::Create(int width, int height, unsigned short mode) {
   return 1;
 }
 
-// 0x40bff0
 // The image width is read into `width` before `bytes` (VC multiplies the
 // later-assigned variable first, so row_skip is ((scale_y - 1) * bytes) *
 // width as in the original), and `scale_y` is a local copy of scale_y_,
@@ -353,6 +359,7 @@ int HLSurface::Create(int width, int height, unsigned short mode) {
 // all 16-bit cases (declared with `pad`) gives the 565 case's `src[1] & 0xfc`
 // form; the declaration order, `result = 1` before Log() and a separate
 // `++out` in the 24-bit 4444/5551 loops fix the rest.
+// FUNCTION: WF 0x40bff0
 int HLSurface::Load(const char* file, unsigned short mode) {
   int result = 0;
   HLImage image;

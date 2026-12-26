@@ -14,7 +14,7 @@
 #include "system.h"
 #include "user_func.h"
 
-// 0x406860
+// FUNCTION: WF 0x406860
 void Application::SetTimeStop(int stop) {
   if (stop) {
     flags |= kStopTime;
@@ -23,7 +23,7 @@ void Application::SetTimeStop(int stop) {
   }
 }
 
-// 0x406890
+// FUNCTION: WF 0x406890
 int Application::AddSystem(System* system, bool owns) {
   if (system == NULL) {
     return 0;
@@ -40,7 +40,7 @@ int Application::AddSystem(System* system, bool owns) {
   return system->Initialize(this);
 }
 
-// 0x406980
+// FUNCTION: WF 0x406980
 int Application::Initialize(const char* title, const char* name) {
   if (options & kLog) {
     strcpy(g_text_buffer, name);
@@ -93,7 +93,7 @@ int Application::Initialize(const char* title, const char* name) {
   return AddSystem(sync, true) ? 1 : 0;
 }
 
-// 0x406b80
+// FUNCTION: WF 0x406b80
 void Application::Shutdown() {
   if (last_error()[0] != '\0') {
     MessageBox(window, last_error(), "ERROR", MB_ICONWARNING);
@@ -112,13 +112,13 @@ void Application::Shutdown() {
   system_count = 0;
 }
 
-// 0x4067d0
+// FUNCTION: WF 0x4067d0
 void Application::DispatchMsg(MSG* msg) {
   TranslateMessage(msg);
   DispatchMessage(msg);
 }
 
-// 0x4067f0
+// FUNCTION: WF 0x4067f0
 void Application::Pause(int pause) {
   if (pause) {
     if (!(flags & kPaused)) {
@@ -132,7 +132,7 @@ void Application::Pause(int pause) {
   }
 }
 
-// 0x406c20
+// FUNCTION: WF 0x406c20
 int Application::Run() {
   MSG msg;
   Log("AllMove");
@@ -226,7 +226,7 @@ int Application::Run() {
   }
 }
 
-// 0x406f10
+// FUNCTION: WF 0x406f10
 Application::Application() {
   name_ = "HLApprication";
   for (int i = 0; i < kMaxSystems; ++i) {
@@ -235,6 +235,7 @@ Application::Application() {
   }
   system_count = 0;
   dialog_count = 0;
+  // GLOBAL: WF 0x468e94
   static UserFunc s_idle;
   user_func = &s_idle;
   reset_func = NULL;
@@ -252,7 +253,7 @@ Application::Application() {
   frame_count = 0;
 }
 
-// 0x4071b0
+// FUNCTION: WF 0x4071b0
 void Application::Quit() {
   Log("AllEnd");
   if (flags & kRunning) {
@@ -264,3 +265,8 @@ void Application::Quit() {
     exit(0);
   }
 }
+
+// The compiler's atexit destructor of s_idle.
+
+// SYNTHETIC: WF 0x4508d0
+// $E2

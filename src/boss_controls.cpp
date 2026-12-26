@@ -16,7 +16,10 @@
 #include "snd_sys.h"
 #include "sounds.h"
 
-// 0x411500
+// GLOBAL: WF 0x469054
+FloatRect BossBodyControl::bounds_;
+
+// FUNCTION: WF 0x411500
 int BossBodyControl::Initialize() {
   bounds_.left = 64.0f;
   bounds_.top = 64.0f;
@@ -25,12 +28,12 @@ int BossBodyControl::Initialize() {
   return 1;
 }
 
-// 0x411530
+// FUNCTION: WF 0x411530
 int BossBodyControl::GetScore(Actor* actor) {
   return (g_global.stage * 10 + g_enm_param.state_.body_hit_points - 10) * 1000;
 }
 
-// 0x412b90
+// FUNCTION: WF 0x412b90
 int JointPartControl::OnCreate(Actor* actor, void* param) {
   InitLinked(actor, param);
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
@@ -50,7 +53,7 @@ int JointPartControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x412c30
+// FUNCTION: WF 0x412c30
 int BossArmControl::OnCreate(Actor* actor, void* param) {
   InitLinked(actor, param);
   SpawnChildren(actor,
@@ -62,7 +65,13 @@ int BossArmControl::OnCreate(Actor* actor, void* param) {
 }
 
 // The pieces of the body.
-extern PartPiece g_body_pieces[4];  // 0x45d418
+// GLOBAL: WF 0x45d418
+PartPiece g_body_pieces[4] = {
+    {0.0f, 0.0f, 0, 2, 32, g_pats.sys},
+    {0.0f, -32.0f, 1, 0, 65, g_pats.enemy},
+    {0.0f, 32.0f, 1, 0, 65, g_pats.enemy},
+    {0.0f, 56.0f, 1, 0, 65, g_pats.enemy},
+};
 
 // Mirrors `actor` by `flag` (Actor::kMirrorX or kMirrorY).
 static inline void Mirror(Actor* actor, unsigned int flag) {
@@ -70,7 +79,7 @@ static inline void Mirror(Actor* actor, unsigned int flag) {
   actor->matrix_angle += 0x1000;
 }
 
-// 0x4116f0
+// FUNCTION: WF 0x4116f0
 int BossBodyControl::OnCreate(Actor* actor, void* param) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
   boss_ = actor;
@@ -118,7 +127,7 @@ static inline void SendEvent(Actor* actor, int event, int targets) {
   }
 }
 
-// 0x411d10
+// FUNCTION: WF 0x411d10
 void BossBodyControl::OnEvent(Actor* actor, int event, int targets) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
   if (!(targets & 0x400)) {
@@ -131,7 +140,7 @@ void BossBodyControl::OnEvent(Actor* actor, int event, int targets) {
   }
 }
 
-// 0x411550
+// FUNCTION: WF 0x411550
 void BossBodyControl::OnDestroy(Actor* actor) {
   PartControl::OnDestroy(actor);
   if (!(g_game.flags() & Game::kGameOver)) {
@@ -140,7 +149,7 @@ void BossBodyControl::OnDestroy(Actor* actor) {
   boss_ = NULL;
 }
 
-// 0x411e20
+// FUNCTION: WF 0x411e20
 int BossBodyControl::Dash(Actor* actor, EnmProgram* program, float x, float y,
                           float power, int boost) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
@@ -209,7 +218,7 @@ static __forceinline float DashPower(const EnmProgram* program) {
   return program->arg > 0 ? program->arg * 0.01f : 1.0f;
 }
 
-// 0x4120d0
+// FUNCTION: WF 0x4120d0
 void BossBodyControl::RunMoveProgram(Actor* actor, EnmProgram* program) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
   PartWork* part = reinterpret_cast<PartWork*>(actor->work);
@@ -299,7 +308,7 @@ void BossBodyControl::RunMoveProgram(Actor* actor, EnmProgram* program) {
   ++program->time;
 }
 
-// 0x4119d0
+// FUNCTION: WF 0x4119d0
 void BossBodyControl::RunFireProgram(Actor* actor, EnmProgram* program,
                                      int side) {
   switch (program->op) {
@@ -417,10 +426,10 @@ void BossBodyControl::RunFireProgram(Actor* actor, EnmProgram* program,
   }
 }
 
-// 0x412530
 // Case EnmProgram::kTurnFace reads the start angle through a reference: a plain
 // copy makes VC add into `off`'s register and cross-jump the push of case
 // EnmProgram::kTurnFlip.
+// FUNCTION: WF 0x412530
 void BossBodyControl::RunTurnProgram(Actor* actor, EnmProgram* program) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
   PartWork* part = reinterpret_cast<PartWork*>(actor->work);
@@ -504,7 +513,7 @@ void BossBodyControl::RunTurnProgram(Actor* actor, EnmProgram* program) {
   ++program->time;
 }
 
-// 0x412400
+// FUNCTION: WF 0x412400
 void BossBodyControl::OnChildDestroyed(Actor* parent, Actor* child) {
   if (child->team != 0x61) {
     return;
@@ -537,7 +546,7 @@ void BossBodyControl::OnChildDestroyed(Actor* parent, Actor* child) {
   }
 }
 
-// 0x412750
+// FUNCTION: WF 0x412750
 int BossBodyControl::OnMove(Actor* actor) {
   if (g_enm_param.move_program_.op != 0) {
     RunMoveProgram(actor, &g_enm_param.move_program_);
@@ -563,7 +572,7 @@ struct TurretWork {
   short ring;     // 0x3a, fires rings
 };
 
-// 0x4127d0
+// FUNCTION: WF 0x4127d0
 void TurretControl::StartBurst(Actor* actor) {
   TurretWork* work = reinterpret_cast<TurretWork*>(actor->work);
   work->angle = rand() & 0x3ff;
@@ -575,7 +584,7 @@ void TurretControl::StartBurst(Actor* actor) {
   }
 }
 
-// 0x412880
+// FUNCTION: WF 0x412880
 void TurretControl::FireRing(Actor* actor) {
   TurretWork* work = reinterpret_cast<TurretWork*>(actor->work);
   if (work->ring != 0 && g_enm_param.turret_count_ < 3 &&
@@ -594,7 +603,7 @@ void TurretControl::FireRing(Actor* actor) {
   }
 }
 
-// 0x412950
+// FUNCTION: WF 0x412950
 int TurretControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -609,7 +618,7 @@ int TurretControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x4129c0
+// FUNCTION: WF 0x4129c0
 int TurretControl::OnMove(Actor* actor) {
   TurretWork* work = reinterpret_cast<TurretWork*>(actor->work);
   if (work->burst != 0) {

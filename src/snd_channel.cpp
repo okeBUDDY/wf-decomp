@@ -3,9 +3,10 @@
 #include "snd_buf.h"
 #include "snd_strm.h"
 
+// GLOBAL: WF 0x468fa8
 SoundSystem* Channel::system_;
 
-// 0x40f4c0
+// FUNCTION: WF 0x40f4c0
 void Channel::SetPan(float pan) {
   pan_ = pan;
   if (buffer_ != NULL) {
@@ -19,7 +20,7 @@ void Channel::SetPan(float pan) {
   }
 }
 
-// 0x40f530
+// FUNCTION: WF 0x40f530
 void Channel::SetVolumeLocked(float volume) {
   Lock();
   if (sound_ != NULL) {
@@ -28,7 +29,7 @@ void Channel::SetVolumeLocked(float volume) {
   Unlock();
 }
 
-// 0x40f570
+// FUNCTION: WF 0x40f570
 void Channel::Fade(float from, float to, float time, int stop) {
   if (from < 0.0f) {
     from = volume_;
@@ -60,7 +61,7 @@ void Channel::Fade(float from, float to, float time, int stop) {
   Unlock();
 }
 
-// 0x40f650
+// FUNCTION: WF 0x40f650
 int Channel::Start() {
   buffer_ = sound_->GetBuffer();
   SetVolume(volume_);
@@ -72,7 +73,7 @@ int Channel::Start() {
   return 1;
 }
 
-// 0x40f6a0
+// FUNCTION: WF 0x40f6a0
 void Channel::Update(float elapsed) {
   if (flags_ & kStream) {
     if (!static_cast<CSndStrm*>(sound_)->Update()) {
@@ -117,7 +118,7 @@ void Channel::Update(float elapsed) {
   }
 }
 
-// 0x40f7a0
+// FUNCTION: WF 0x40f7a0
 int Channel::Assign(CSndBuf* sound, unsigned int flags, float volume) {
   if (sound == NULL || !(sound->flags_ & CSndBuf::kLoaded)) {
     return 0;

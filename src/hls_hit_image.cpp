@@ -6,7 +6,7 @@
 #include "hl_3d.h"
 #include "hl_surface.h"
 
-// 0x407650
+// FUNCTION: WF 0x407650
 int HLSHitImage::Create(int width, int height) {
   shift_ = 0;
   if (height > kMaxHeight) {
@@ -32,7 +32,7 @@ int HLSHitImage::Create(int width, int height) {
   return 1;
 }
 
-// 0x4076e0
+// FUNCTION: WF 0x4076e0
 void HLSHitImage::Release() {
   if (surface_ != NULL) {
     surface_->Release();
@@ -45,7 +45,7 @@ void HLSHitImage::Release() {
   bits_ = NULL;
 }
 
-// 0x407720
+// FUNCTION: WF 0x407720
 void HLSHitImage::Fill(int x, int y, int width, int height, unsigned long id) {
   // The center and half sizes become the top left corner and sizes.
   x = (x - width) >> shift_;
@@ -95,7 +95,7 @@ void HLSHitImage::Fill(int x, int y, int width, int height, unsigned long id) {
   }
 }
 
-// 0x407820
+// FUNCTION: WF 0x407820
 void* HLSurface::Lock() {
   if (surface_ == NULL) {
     return NULL;
@@ -111,7 +111,7 @@ void* HLSurface::Lock() {
   return locked_bits_;
 }
 
-// 0x407880
+// FUNCTION: WF 0x407880
 void HL3D::SetTexture(HLSurface* texture, int stage) {
   if (texture_ != texture) {
     if (texture == NULL) {
@@ -123,7 +123,7 @@ void HL3D::SetTexture(HLSurface* texture, int stage) {
   }
 }
 
-// 0x4078d0
+// FUNCTION: WF 0x4078d0
 HLSHitImage::HLSHitImage() {
   bits_ = NULL;
   surface_ = NULL;

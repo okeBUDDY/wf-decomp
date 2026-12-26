@@ -14,6 +14,7 @@ struct ScoreEntry {
   char name[4];
 };
 
+// VTABLE: WF 0x4514a8
 class ScoreTable {
  public:
   enum { kEntries = 8 };
@@ -69,5 +70,11 @@ class ScoreTable {
 extern ScoreTable g_score_table;  // 0x467620
 // "1ST" .. "8TH".
 extern const char* kRankNames[ScoreTable::kEntries];  // 0x45de80
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x401a30
+// ScoreTable::`scalar deleting destructor'
 
 #endif  // WF_SCORE_TABLE_H_

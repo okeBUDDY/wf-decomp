@@ -8,12 +8,15 @@
 #include "file.h"
 #include "hls_hit_image.h"
 
-HL3D* HLSPat::d3d_;          // 0x468efc
-HLSPatSys* HLSPat::system_;  // 0x468f00
+// GLOBAL: WF 0x468efc
+HL3D* HLSPat::d3d_;
+// GLOBAL: WF 0x468f00
+HLSPatSys* HLSPat::system_;
 // Constructed and destroyed, but nothing uses it.
-HLSNullObject g_unused_null_sprite;  // 0x468f04
+// GLOBAL: WF 0x468f04
+HLSNullObject g_unused_null_sprite;
 
-// 0x40a0e0
+// FUNCTION: WF 0x40a0e0
 HLSPatSys::HLSPatSys() {
   app_ = NULL;
   pats_ = NULL;
@@ -21,18 +24,18 @@ HLSPatSys::HLSPatSys() {
   count_ = 0x100;
 }
 
-// 0x409bb0
+// FUNCTION: WF 0x409bb0
 void HL3D::GetTexCoord(HLSurface* texture, TexCoord* out, const POINTS* point) {
   out->u = (point->x + 0.45f) / (texture->scale_x_ * texture->width_);
   out->v = (point->y + 0.45f) / (texture->scale_y_ * texture->height_);
 }
 
-// 0x409c40
+// FUNCTION: WF 0x409c40
 void HLSPat::Hit(HLSHitImage* image, int x, int y, DWORD id) {
   image->Fill(x, y, hit_width_, hit_height_, id);
 }
 
-// 0x409c70
+// FUNCTION: WF 0x409c70
 int HLSPat::Setup(int width, int height, HLSurface* texture, short u, short v,
                   int x, int y, int hit_width, int hit_height) {
   if (texture == NULL) {
@@ -71,7 +74,7 @@ int HLSPat::Setup(int width, int height, HLSurface* texture, short u, short v,
   return 1;
 }
 
-// 0x409e20
+// FUNCTION: WF 0x409e20
 void HLSPat::Draw(const Transform* transform, D3DCOLOR color, int blend) {
   if (empty_) {
     return;
@@ -94,7 +97,7 @@ void HLSPat::Draw(const Transform* transform, D3DCOLOR color, int blend) {
   }
 }
 
-// 0x409ed0
+// FUNCTION: WF 0x409ed0
 void HL3D::DrawVertices(D3DPRIMITIVETYPE type, const Transform* transform,
                         const D3DVECTOR* points, const TexCoord* coords,
                         D3DCOLOR color, int count) {
@@ -116,7 +119,7 @@ void HL3D::DrawVertices(D3DPRIMITIVETYPE type, const Transform* transform,
   vertex_count_ += count;
 }
 
-// 0x409f80
+// FUNCTION: WF 0x409f80
 HLSPat* HLSPatSys::Create(int width, int height, HLSurface* texture, int u,
                           int v, int x, int y, int hit_width, int hit_height) {
   HLSPat* pat = pats_;
@@ -132,14 +135,14 @@ HLSPat* HLSPatSys::Create(int width, int height, HLSurface* texture, int u,
   return NULL;
 }
 
-// 0x40a000
+// FUNCTION: WF 0x40a000
 HLSPatFile::HLSPatFile() {
   name_ = "  HLSPatFile";
   count_ = 0;
   pats_ = NULL;
 }
 
-// 0x40a060
+// FUNCTION: WF 0x40a060
 void HLSPatFile::Release() {
   if (pats_ != NULL) {
     for (int i = 0; i < count_; ++i) {
@@ -157,7 +160,7 @@ void HLSPatFile::Release() {
   texture_.Release();
 }
 
-// 0x40a110
+// FUNCTION: WF 0x40a110
 void HLSPatSys::Finalize() {
   if (pats_ == NULL) {
     return;
@@ -172,7 +175,7 @@ void HLSPatSys::Finalize() {
   pats_ = NULL;
 }
 
-// 0x40a890
+// FUNCTION: WF 0x40a890
 int HLSPatSys::Initialize(Application* app) {
   app_ = app;
   pats_ = new HLSPat[count_];
@@ -188,7 +191,7 @@ int HLSPatSys::Initialize(Application* app) {
   return 1;
 }
 
-// 0x40a320
+// FUNCTION: WF 0x40a320
 int HLSPatFile::Load(const char* name, int min_count) {
   if (pats_ == NULL) {
     Release();
@@ -259,3 +262,11 @@ int HLSPatFile::Load(const char* name, int min_count) {
   Log("%dﾊﾟﾀｰﾝ確保, %sから%dﾊﾟﾀｰﾝ読み込み", count_, path, pat_count);
   return 1;
 }
+
+// The compiler's initializers and atexit destructors of the globals above.
+
+// SYNTHETIC: WF 0x450760
+// $E1
+
+// SYNTHETIC: WF 0x450900
+// $E2

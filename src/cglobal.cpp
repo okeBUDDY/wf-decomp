@@ -20,30 +20,55 @@
 #include "sounds.h"
 #include "sprite.h"
 
-cGlobal g_global;          // 0x467538
-Game g_game;               // 0x4675fc
-ScoreTable g_score_table;  // 0x467620
-CEnmParam g_enm_param;     // 0x4677b0
-Replay g_replay;           // 0x467b10
-FnTitle g_fn_title;        // 0x467c40
-FnGame g_fn_game;          // 0x467c98
-FnOption g_fn_option;      // 0x467cd0
+// The widths of the capitals and '-' of the title font. The font has 28
+// characters: the 28th width is read past the end, from File::modes_.
+// GLOBAL: WF 0x45d100
+float g_title_font_widths[27] = {
+    15.0f, 13.0f, 12.0f, 13.0f, 13.0f, 13.0f, 12.0f, 14.0f, 7.0f,
+    13.0f, 15.0f, 13.0f, 17.0f, 14.0f, 12.0f, 13.0f, 12.0f, 13.0f,
+    12.0f, 14.0f, 14.0f, 14.0f, 19.0f, 14.0f, 14.0f, 12.0f, 7.0f,
+};
+// GLOBAL: WF 0x467320
+Actor* g_boss;
+// GLOBAL: WF 0x467324
+Actor* g_player;
+
+// GLOBAL: WF 0x467538
+cGlobal g_global;
+// GLOBAL: WF 0x4675fc
+Game g_game;
+// GLOBAL: WF 0x467620
+ScoreTable g_score_table;
+// GLOBAL: WF 0x4677b0
+CEnmParam g_enm_param;
+// GLOBAL: WF 0x467b10
+Replay g_replay;
+// GLOBAL: WF 0x467c40
+FnTitle g_fn_title;
+// GLOBAL: WF 0x467c98
+FnGame g_fn_game;
+// GLOBAL: WF 0x467cd0
+FnOption g_fn_option;
 
 // Implicit ctor 0x401bf0, dtor 0x401e00.
-PatFiles g_pats;  // 0x467d70
+// GLOBAL: WF 0x467d70
+PatFiles g_pats;
 // Implicit ctor 0x401e90, dtor 0x401f80.
-Fonts g_fonts;              // 0x467ec0
-CSndBuf g_sounds[kSounds];  // 0x4681f0
-CSndStrm g_bgm;             // 0x4686f0
+// GLOBAL: WF 0x467ec0
+Fonts g_fonts;
+// GLOBAL: WF 0x4681f0
+CSndBuf g_sounds[kSounds];
+// GLOBAL: WF 0x4686f0
+CSndStrm g_bgm;
 
-// 0x4010a0
+// FUNCTION: WF 0x4010a0
 cGlobal::cGlobal() {
   effect_volume = music_volume = 1.0f;
   name_ = "cGlobal";
   g_boss = g_player = NULL;
 }
 
-// 0x4010d0
+// FUNCTION: WF 0x4010d0
 void cGlobal::Finalize() {
   g_actor_system.DestroyAll();
   g_pats.sys[0].Release();
@@ -68,13 +93,13 @@ void cGlobal::Finalize() {
   ClosePack();
 }
 
-// 0x4011a0
+// FUNCTION: WF 0x4011a0
 void cGlobal::ClearStage() {
   g_actor_system.DestroyAll();
   screen_fade->SetColor(0, 0, 0, 0);
 }
 
-// 0x4011f0
+// FUNCTION: WF 0x4011f0
 void cGlobal::ResetSound() {
   g_application.sound->Stop(NULL, -1);
   g_application.sound->MuteGroup(0, -1);
@@ -82,7 +107,7 @@ void cGlobal::ResetSound() {
   g_application.sound->SetGroupVolume(music_volume, kSoundMusic);
 }
 
-// 0x401240
+// FUNCTION: WF 0x401240
 void cGlobal::ResetGame() {
   g_boss = g_player = NULL;
   stage = 0;
@@ -94,7 +119,7 @@ void cGlobal::ResetGame() {
   g_enm_param.Reset();
 }
 
-// 0x401280
+// FUNCTION: WF 0x401280
 int cGlobal::LoadFonts() {
   if (!g_fonts.textures[0].Load("font0.png",
                                 HLSurface::kTexture | HLSurface::kAlpha)) {
@@ -141,7 +166,7 @@ int cGlobal::LoadFonts() {
   return 1;
 }
 
-// 0x401470
+// FUNCTION: WF 0x401470
 int cGlobal::LoadPatterns() {
   if (!g_pats.sys[0].Load("sys0", 0)) {
     return 0;
@@ -164,7 +189,7 @@ int cGlobal::LoadPatterns() {
   return 1;
 }
 
-// 0x401500
+// FUNCTION: WF 0x401500
 void ActorSystem::SetMargin(int x, int y) {
   left_ = static_cast<float>(-x);
   right_ = static_cast<float>(app_->width + x);
@@ -172,7 +197,7 @@ void ActorSystem::SetMargin(int x, int y) {
   bottom_ = static_cast<float>(app_->height + y);
 }
 
-// 0x401550
+// FUNCTION: WF 0x401550
 int cGlobal::LoadSounds() {
   if (!g_sounds[kSndBomb1].Load("bomb_1.ogg", 0, kSoundEffects)) {
     return 0;
@@ -261,7 +286,7 @@ int cGlobal::LoadSounds() {
   return 1;
 }
 
-// 0x401880
+// FUNCTION: WF 0x401880
 int cGlobal::Initialize(Application* app) {
   if (!OpenPack("data.bin")) {
     Error("data.bin がオープンできません");
@@ -295,3 +320,77 @@ int cGlobal::Initialize(Application* app) {
   InitRecords();
   return 1;
 }
+
+// The compiler's initializers and atexit destructors of the globals above.
+
+// SYNTHETIC: WF 0x450590
+// $E1
+
+// SYNTHETIC: WF 0x4505b0
+// $E4
+
+// SYNTHETIC: WF 0x4505d0
+// $E7
+
+// SYNTHETIC: WF 0x4505f0
+// $E10
+
+// SYNTHETIC: WF 0x450610
+// $E13
+
+// SYNTHETIC: WF 0x450630
+// $E16
+
+// SYNTHETIC: WF 0x450650
+// $E19
+
+// SYNTHETIC: WF 0x450670
+// $E22
+
+// SYNTHETIC: WF 0x450690
+// $E25
+
+// SYNTHETIC: WF 0x4506b0
+// $E28
+
+// SYNTHETIC: WF 0x4506d0
+// $E31
+
+// SYNTHETIC: WF 0x450700
+// $E34
+
+// SYNTHETIC: WF 0x4507c0
+// $E2
+
+// SYNTHETIC: WF 0x4507d0
+// $E5
+
+// SYNTHETIC: WF 0x4507e0
+// $E8
+
+// SYNTHETIC: WF 0x4507f0
+// $E23
+
+// SYNTHETIC: WF 0x450830
+// $E11
+
+// SYNTHETIC: WF 0x450840
+// $E17
+
+// SYNTHETIC: WF 0x450850
+// $E20
+
+// SYNTHETIC: WF 0x450860
+// $E32
+
+// SYNTHETIC: WF 0x450880
+// $E35
+
+// SYNTHETIC: WF 0x4508a0
+// $E14
+
+// SYNTHETIC: WF 0x4508b0
+// $E26
+
+// SYNTHETIC: WF 0x4508c0
+// $E29

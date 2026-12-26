@@ -5,11 +5,12 @@
 
 #include "snd_buf.h"
 
+// VTABLE: WF 0x452358
 class CSndStrm : public CSndBuf {
  public:
   CSndStrm();  // 0x40f9b0
 
-  // 0x40f9d0
+  // FUNCTION: WF 0x40f9d0
   virtual const char* GetName() { return "CSndStrm"; }
   virtual void Release();  // 0x40fb00
   virtual void Restore();  // 0x40fb90

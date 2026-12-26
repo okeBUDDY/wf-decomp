@@ -12,6 +12,7 @@
 class Graphics;
 struct IDirect3DDevice7;
 
+// VTABLE: WF 0x451fe0 FOLDED
 class HLSurface : public Object {
  public:
   enum Mode {

@@ -5,19 +5,32 @@
 
 #include "snd_file.h"
 
+// The rating of the last game.
+struct GameRating {
+  char stage;  // where the game ended
+  char grade;  // 0..6
+  char title;  // with grades 5 and 6: the first word of the boss's title
+};
+
 // The flags the commands of a .seq file branch on. FnGame::RateGame() stores
-// the rating of a finished game in the first three (g_rating overlays them)
-// and FnGame the state of the game in the others.
-extern unsigned char g_seq_flags[8];  // 0x468fa0
+// the rating of a finished game in the first three and FnGame the state of
+// the game in the others.
+union SeqFlags {
+  unsigned char flags[8];
+  GameRating rating;
+};
+
+extern SeqFlags g_seq_flags;  // 0x468fa0
 // Clears g_seq_flags.
 void ClearSeqFlags();  // 0x40ea20
 
+// VTABLE: WF 0x452314
 class CSndFileSEQ : public CSndFile {
  public:
   CSndFileSEQ();  // 0x40ea60
   // 0x40f160, scalar deleting dtor 0x40f140
   virtual ~CSndFileSEQ() { Close(); }
-  // 0x40ea80
+  // FUNCTION: WF 0x40ea80
   virtual const char* GetName() { return "CSndFileSEQ"; }
   virtual int Open(const char* path, WAVEFORMATEX* format,
                    int from_disk);           // 0x40f1b0
@@ -77,7 +90,7 @@ class CSndFileSEQ : public CSndFile {
   // The variable `id`.
   char* Variable(int id) {
     if ((id & 0xf0) == kGlobalVars) {
-      return reinterpret_cast<char*>(&g_seq_flags[id & 0xf]);
+      return reinterpret_cast<char*>(&g_seq_flags.flags[id & 0xf]);
     }
     return &vars_[id & 0xf];
   }
@@ -102,5 +115,14 @@ class CSndFileSEQ : public CSndFile {
   char* path_;                 // 0x28
   CSndFile* piece_;            // 0x2c
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x40f140
+// CSndFileSEQ::`scalar deleting destructor'
+
+// FUNCTION: WF 0x40f160
+// ??1CSndFileSEQ@@UAE@XZ
 
 #endif  // WF_SND_FILE_SEQ_H_

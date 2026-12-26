@@ -5,7 +5,7 @@
 
 #include "path_util.h"
 
-// 0x4046b0
+// FUNCTION: WF 0x4046b0
 char* Profile::ReadString(const char* key, char* out, int size,
                           const char* def) {
   if (path_ != NULL && section_[0] != '\0') {
@@ -16,7 +16,7 @@ char* Profile::ReadString(const char* key, char* out, int size,
   return out;
 }
 
-// 0x406910
+// FUNCTION: WF 0x406910
 int Profile::Open(const char* name) {
   path_ = new char[MAX_PATH + kValueSize + kSectionSize];
   if (path_ == NULL) {

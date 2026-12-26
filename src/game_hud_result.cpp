@@ -10,10 +10,14 @@
 #include "snd_sys.h"
 #include "sounds.h"
 
-// 0x41fef0
+// /OPT:ICF folds this into SmallExplosionControl::Initialize, the same code.
+// FUNCTION: WF 0x410340 FOLDED
+int GameHud::InitResultScreen() { return 1; }
+
+// FUNCTION: WF 0x41fef0
 void GameHud::InitResult() { result_text_ = NULL; }
 
-// 0x41ff00
+// FUNCTION: WF 0x41ff00
 void GameHud::ReleaseResult() {
   if (result_text_ != NULL) {
     result_text_->Release();
@@ -22,12 +26,13 @@ void GameHud::ReleaseResult() {
 }
 
 // The bar behind the result, scrolling, and its texels in font2.png.
+// GLOBAL: WF 0x45dd04
 static D3DVECTOR kResultBar[4] = {
-    {0, -8, 0}, {768, -8, 0}, {0, 8, 0}, {768, 8, 0}};  // 0x45dd04
-static POINTS kResultBarTexels[4] = {
-    {0, 0}, {768, 0}, {0, 16}, {768, 16}};  // 0x45dd34
+    {0, -8, 0}, {768, -8, 0}, {0, 8, 0}, {768, 8, 0}};
+// GLOBAL: WF 0x45dd34
+static POINTS kResultBarTexels[4] = {{0, 0}, {768, 0}, {0, 16}, {768, 16}};
 
-// 0x41ff20
+// FUNCTION: WF 0x41ff20
 int GameHud::MoveResult() {
   int step = step_;
   switch (step) {
@@ -91,7 +96,7 @@ int GameHud::MoveResult() {
   return 0;
 }
 
-// 0x4200e0
+// FUNCTION: WF 0x4200e0
 void GameHud::DrawResult() {
   Transform transform;
   transform.m[2][2] = 1;

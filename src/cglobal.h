@@ -9,6 +9,7 @@
 
 class Sprite;
 
+// VTABLE: WF 0x451274
 class cGlobal : public System {
  public:
   cGlobal();                                 // 0x4010a0
@@ -67,14 +68,5 @@ class cGlobal : public System {
 };
 
 extern cGlobal g_global;  // 0x467538
-
-// The rating of the last game.
-struct GameRating {
-  char stage;  // where the game ended
-  char grade;  // 0..6
-  char title;  // with grades 5 and 6: the first word of the boss's title
-};
-
-extern GameRating g_rating;  // 0x468fa0
 
 #endif  // WF_CGLOBAL_H_

@@ -5,17 +5,30 @@
 
 #include "task_list.h"
 
-static char kObjectName[] = "UserSys";           // 0x45d188
-static char kTaskListName[] = "HLFrameWorkSys";  // 0x45d190
+// GLOBAL: WF 0x45d188
+static char kObjectName[] = "UserSys";
 
+// Task's own virtuals: every task overrides them, so the original has no copy
+// of them (/OPT:REF drops Task's vtable and these with it).
+int Task::Initialize() { return 1; }
+void Task::Finalize() {}
+int Task::IsProtected() { return 0; }
+void Task::Run() {}
+
+// GLOBAL: WF 0x45d190
+static char kTaskListName[] = "HLFrameWorkSys";
+
+// GLOBAL: WF 0x468880
 char Object::log_path_[MAX_PATH];
+// GLOBAL: WF 0x468988
 char Object::message_[256];
+// GLOBAL: WF 0x468a88
 char Object::error_message_[256];
 
-// 0x403810
+// FUNCTION: WF 0x403810
 Object::Object() { name_ = kObjectName; }
 
-// 0x403820
+// FUNCTION: WF 0x403820
 void Object::OpenLog(const char* path, const char* title) {
   if (log_path_[0] != '\0') {
     return;
@@ -34,7 +47,7 @@ void Object::OpenLog(const char* path, const char* title) {
   fclose(file);
 }
 
-// 0x403890
+// FUNCTION: WF 0x403890
 void Object::Log(const char* format, ...) {
   if (log_path_[0] == '\0') {
     return;
@@ -50,7 +63,7 @@ void Object::Log(const char* format, ...) {
   fclose(file);
 }
 
-// 0x4038f0
+// FUNCTION: WF 0x4038f0
 void Object::Warning(HWND window, const char* format, ...) {
   va_list args;
   va_start(args, format);
@@ -67,7 +80,7 @@ void Object::Warning(HWND window, const char* format, ...) {
   fclose(file);
 }
 
-// 0x403970
+// FUNCTION: WF 0x403970
 void Object::Error(const char* format, ...) {
   va_list args;
   va_start(args, format);
@@ -83,7 +96,7 @@ void Object::Error(const char* format, ...) {
   fclose(file);
 }
 
-// 0x4039d0
+// FUNCTION: WF 0x4039d0
 void TaskList::RunAll() {
   for (Task* task = head_; task != NULL; task = task->next_) {
     if (task->enabled_ != 0) {
@@ -92,7 +105,7 @@ void TaskList::RunAll() {
   }
 }
 
-// 0x4039f0
+// FUNCTION: WF 0x4039f0
 void TaskList::Add(Task* task, unsigned short priority, Task* after) {
   if (task == NULL) {
     return;
@@ -128,7 +141,7 @@ void TaskList::Add(Task* task, unsigned short priority, Task* after) {
   count_++;
 }
 
-// 0x403aa0
+// FUNCTION: WF 0x403aa0
 Task* TaskList::Remove(Task* task) {
   Task* next = task->next_;
   if (task == head_) {
@@ -148,7 +161,7 @@ Task* TaskList::Remove(Task* task) {
   return next;
 }
 
-// 0x403af0
+// FUNCTION: WF 0x403af0
 TaskList::TaskList() {
   name_ = kTaskListName;
   tail_ = NULL;
@@ -156,7 +169,7 @@ TaskList::TaskList() {
   count_ = 0;
 }
 
-// 0x403b10
+// FUNCTION: WF 0x403b10
 void TaskList::RemoveUpTo(unsigned short priority) {
   Task* task = head_;
   while (task != NULL) {
@@ -168,7 +181,7 @@ void TaskList::RemoveUpTo(unsigned short priority) {
   }
 }
 
-// 0x403b90
+// FUNCTION: WF 0x403b90
 void TaskList::RemoveFrom(unsigned short priority) {
   Task* task = head_;
   while (task != NULL) {

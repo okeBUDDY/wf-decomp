@@ -25,15 +25,17 @@ def unit_objects():
     return objs
 
 
-def link(out=None, extra=()):
+def link(out=None, extra=(), objs=None):
+    """objs replaces the unit objects of {OBJS} (tools/build_recomp.py)."""
     out = out or os.path.join(BUILD, "wf.exe")
+    objs = unit_objects() if objs is None else objs
     args = []
     for line in open(os.path.join(CONFIG, "link.txt")):
         line = line.split("#", 1)[0].strip()
         if not line:
             continue
         if line == "{OBJS}":
-            args += [winpath(o) for o in unit_objects()]
+            args += [winpath(o) for o in objs]
         elif line == "wf.res":
             args.append(winpath(os.path.join(BUILD, "wf.res")))
         elif line.startswith("{"):

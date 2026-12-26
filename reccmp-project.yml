@@ -1,0 +1,14 @@
+# reccmp (https://github.com/isledecomp/reccmp) project file. The per-user
+# files reccmp-user.yml (where the original wf.exe is) and reccmp-build.yml
+# (where the recompiled one is) are not tracked; tools/build_recomp.py writes
+# both.
+targets:
+  WF:
+    filename: wf.exe
+    source_root: src
+    binary-encoding: cp932
+    data-sources:
+      - config/reccmp.csv
+      - config/reccmp-library.csv
+    hash:
+      sha256: 5eb8095ed202f27a6edb8d27768947aa9c4e3687f4b8771e6ae58e023002eb3c

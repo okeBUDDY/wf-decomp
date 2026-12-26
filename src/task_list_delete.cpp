@@ -3,7 +3,7 @@
 // object.cpp inline Remove (the game is built with /Ob2).
 #include "task_list.h"
 
-// 0x403c00
+// FUNCTION: WF 0x403c00
 void TaskList::Delete(Task* task) {
   if (task == NULL) {
     return;

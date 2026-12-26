@@ -5,6 +5,7 @@
 
 class File;
 
+// VTABLE: WF 0x451fdc
 class HLImage {
  public:
   enum Format { kAuto = 0, kBmp = 1, kTga = 2, kPng = 3 };
@@ -42,5 +43,14 @@ class HLImage {
   short pitch_;            // 0x0a, bytes per row
   unsigned char* pixels_;  // 0x0c
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x40b8e0
+// ??1HLImage@@UAE@XZ
+
+// SYNTHETIC: WF 0x40b8f0
+// HLImage::`scalar deleting destructor'
 
 #endif  // WF_HL_IMAGE_H_

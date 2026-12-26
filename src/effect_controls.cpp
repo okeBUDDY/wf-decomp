@@ -30,14 +30,21 @@ struct EffectWork {
     }                                    \
   }
 
-// 0x412c80
+// GLOBAL: WF 0x45d458
+EffectDesc EffectControl::default_ = {
+    NULL,         0x12, 0,     0.5f, 0.2f, -0.01f,
+    10.0f,        6.0f, -0.2f, 0,    1024, {128, 128, 128, 255},
+    {0, 0, 0, 0},
+};
+
+// FUNCTION: WF 0x412c80
 int EffectControl::Initialize() {
   HLSObject* sprite = g_pats.add[0].Get(1);
   default_.sprite = sprite;
   return 1;
 }
 
-// 0x412cb0
+// FUNCTION: WF 0x412cb0
 int EffectControl::OnCreate(Actor* actor, void* param) {
   EffectWork* work = reinterpret_cast<EffectWork*>(actor->work);
   const EffectDesc* desc = static_cast<const EffectDesc*>(param);
@@ -95,7 +102,7 @@ int EffectControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x412e70
+// FUNCTION: WF 0x412e70
 int EffectControl::OnMove(Actor* actor) {
   EffectWork* work = reinterpret_cast<EffectWork*>(actor->work);
   if (work->life != 0 && actor->age > work->life) {
@@ -131,9 +138,14 @@ struct FlareWork {
 };
 
 // The trail of control 23.
-extern EffectDesc g_flare_trail;  // 0x45d3e0
+// GLOBAL: WF 0x45d3e0
+EffectDesc g_flare_trail = {
+    NULL,           0x10, 0,    1.0f, 1.0f, 0.1f,
+    1.5f,           1.5f, 0.0f, 0,    0,    {255, 255, 255, 255},
+    {0, 0, 0, -10},
+};
 
-// 0x411380
+// FUNCTION: WF 0x411380
 int FlareControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -145,7 +157,7 @@ int FlareControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x411450
+// FUNCTION: WF 0x411450
 int FlareControl::OnMove(Actor* actor) {
   FlareWork* work = reinterpret_cast<FlareWork*>(actor->work);
   if (--work->timer <= 0) {

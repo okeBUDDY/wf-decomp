@@ -19,4 +19,13 @@ extern PatFiles g_pats;  // 0x467d70
 // enm0, add0 and etc0..etc2 follow one another in memory.
 inline HLSPatFile* PlanPatFile(int index) { return &g_pats.enemy[0] + index; }
 
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x401bf0
+// ??0PatFiles@@QAE@XZ
+
+// FUNCTION: WF 0x401e00
+// ??1PatFiles@@QAE@XZ
+
 #endif  // WF_GAME_DATA_H_

@@ -1,0 +1,4 @@
+# Compiler-made data without a declaration in src/ (reccmp data source).
+address,name,type,size
+# Guard of the static s_idle in Application::Application.
+0x468ea8,S1,global,4

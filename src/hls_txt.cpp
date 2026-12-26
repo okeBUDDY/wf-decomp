@@ -7,12 +7,13 @@
 #include "application.h"
 #include "hl_surface.h"
 
+// GLOBAL: WF 0x45d280
 D3DCOLOR HLSTxtSys::default_palette_[10] = {
     0xff000000, 0xff0000ff, 0xffff0000, 0xffff00ff, 0xff00ff00,
     0xff00ffff, 0xffff00ff, 0xffffffff, 0xff555555, 0xffaaaaaa,
 };
 
-// 0x40acf0
+// FUNCTION: WF 0x40acf0
 HLSTxtSys::HLSTxtSys() {
   app_ = NULL;
   txts_ = NULL;
@@ -22,7 +23,7 @@ HLSTxtSys::HLSTxtSys() {
   palette_ = default_palette_;
 }
 
-// 0x40a9d0
+// FUNCTION: WF 0x40a9d0
 void HLSTxt::Release() {
   if (flags_ & kOwnsText) {
     free(text_);
@@ -31,7 +32,7 @@ void HLSTxt::Release() {
   flags_ = 0;
 }
 
-// 0x40a9f0
+// FUNCTION: WF 0x40a9f0
 int HLSTxtSys::Map(const char* character, int index) {
   if (mapping_count_ == kMaxMappings ||
       static_cast<unsigned short>(index) > char_count_) {
@@ -49,7 +50,7 @@ int HLSTxtSys::Map(const char* character, int index) {
   return 1;
 }
 
-// 0x40aa60
+// FUNCTION: WF 0x40aa60
 void HLSTxtSys::ReleaseTexts() {
   if (txts_ == NULL) {
     return;
@@ -59,7 +60,7 @@ void HLSTxtSys::ReleaseTexts() {
   }
 }
 
-// 0x40aac0
+// FUNCTION: WF 0x40aac0
 HLSTxt* HLSTxtSys::Create(int size, char* text) {
   HLSTxt* txt = txts_;
   for (int i = txt_count_; i > 0; --i, ++txt) {
@@ -79,10 +80,10 @@ HLSTxt* HLSTxtSys::Create(int size, char* text) {
   return NULL;
 }
 
-// 0x40ab20
 // The double-byte code is built in an if/else (assigning the first byte
 // before the test swaps esi/edi and eax/edx). Declaring `line` first keeps
 // the height in memory as in the original.
+// FUNCTION: WF 0x40ab20
 void HLSTxtSys::Measure(SIZE* size, const char* text) {
   float line = 0.0f;
   float width = 0.0f;
@@ -142,7 +143,7 @@ void HLSTxtSys::Measure(SIZE* size, const char* text) {
   }
 }
 
-// 0x40ad20
+// FUNCTION: WF 0x40ad20
 int HLSTxtSys::Initialize(Application* app, HLSurface* texture, int txt_count,
                           const char* first, int char_count, int u, int v,
                           int width, int height, int columns, int space_width,
@@ -205,7 +206,7 @@ int HLSTxtSys::Initialize(Application* app, HLSurface* texture, int txt_count,
   return 1;
 }
 
-// 0x40b070
+// FUNCTION: WF 0x40b070
 void HLSTxtSys::Release() {
   if (txts_ != NULL) {
     ReleaseTexts();
@@ -218,7 +219,7 @@ void HLSTxtSys::Release() {
   }
 }
 
-// 0x40b0d0
+// FUNCTION: WF 0x40b0d0
 void HLSTxtSys::DrawGlyph(float x, float y, const Glyph* glyph,
                           D3DCOLOR color) {
   HL3D* d3d = app_->d3d;
@@ -237,7 +238,7 @@ void HLSTxtSys::DrawGlyph(float x, float y, const Glyph* glyph,
   app_->d3d->DrawPrimitive(D3DPT_TRIANGLESTRIP, vertex, 4);
 }
 
-// 0x40b180
+// FUNCTION: WF 0x40b180
 void HLSTxtSys::Print(float x, float y, const char* text,
                       const D3DCOLOR* palette, D3DCOLOR color, int count) {
   if (count == 0) {
@@ -346,7 +347,7 @@ void HLSTxtSys::Print(float x, float y, const char* text,
   }
 }
 
-// 0x40b4d0
+// FUNCTION: WF 0x40b4d0
 void HLSTxt::Draw(const Transform* transform, D3DCOLOR color, int blend) {
   system_->app_->d3d->SetTexture(texture_, 0);
   switch (blend) {

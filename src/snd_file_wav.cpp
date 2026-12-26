@@ -2,7 +2,7 @@
 
 #include "snd_file.h"
 
-// 0x40f390
+// FUNCTION: WF 0x40f390
 int CSndFileWAV::Open(const char* path, WAVEFORMATEX* format, int from_disk) {
   file_ = from_disk ? new File : new PackFile;
   if (file_ == NULL || !file_->Open(path, File::kRead)) {

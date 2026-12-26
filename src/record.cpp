@@ -9,10 +9,12 @@
 #include "fn_game.h"
 #include "replay.h"
 #include "score_table.h"
+#include "snd_file_seq.h"
 
-GameRating g_rating;
+// GLOBAL: WF 0x468fa0
+SeqFlags g_seq_flags;
 
-// 0x4186f0
+// FUNCTION: WF 0x4186f0
 int cGlobal::InitRecords() {
   replay_path[0] = 0;
   last_record[0] = 0;
@@ -20,10 +22,10 @@ int cGlobal::InitRecords() {
   return 1;
 }
 
-// 0x418710
+// FUNCTION: WF 0x418710
 void cGlobal::ClearReplay() { replay_path[0] = 0; }
 
-// 0x418720
+// FUNCTION: WF 0x418720
 int cGlobal::NextReplay(char* path) {
   DeleteFileA("rec\\temp.rec");
   if (last_record[0] != 0) {
@@ -74,7 +76,7 @@ int cGlobal::NextReplay(char* path) {
   return 1;
 }
 
-// 0x418a00
+// FUNCTION: WF 0x418a00
 void cGlobal::SaveReplay(int finished) {
   char path[0x48] = "";
   const EnmTitle& title = g_enm_param.state_.title;
@@ -101,13 +103,13 @@ void cGlobal::SaveReplay(int finished) {
 
 // Rates the game ending at the current stage.
 static inline void SetRating(int grade, int title) {
-  g_rating.stage = g_global.stage;
-  g_rating.grade = grade;
-  g_rating.title = title;
+  g_seq_flags.rating.stage = g_global.stage;
+  g_seq_flags.rating.grade = grade;
+  g_seq_flags.rating.title = title;
 }
 
-// 0x418b60
 // Grades 5 and 6 also record the first word of the boss's title.
+// FUNCTION: WF 0x418b60
 void FnGame::RateGame() {
   const EnmSideStats* sides = g_enm_param.state_.sides;
   int grade;

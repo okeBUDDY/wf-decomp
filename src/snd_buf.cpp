@@ -7,9 +7,10 @@
 #include "snd_file_seq.h"
 #include "snd_sys.h"
 
-static char kName[] = "  CSndBuf";  // 0x45d338
+// GLOBAL: WF 0x45d338
+static char kName[] = "  CSndBuf";
 
-// 0x40de80
+// FUNCTION: WF 0x40de80
 IDirectSoundBuffer* CSndBuf::GetBuffer() {
   if (buffer_ != NULL) {
     if (flags_ & kBufferInUse) {
@@ -26,7 +27,7 @@ IDirectSoundBuffer* CSndBuf::GetBuffer() {
   return NULL;
 }
 
-// 0x40ded0
+// FUNCTION: WF 0x40ded0
 void CSndBuf::ReleaseBuffer(IDirectSoundBuffer* buffer) {
   if (buffer == buffer_) {
     flags_ &= ~kBufferInUse;
@@ -37,7 +38,7 @@ void CSndBuf::ReleaseBuffer(IDirectSoundBuffer* buffer) {
   }
 }
 
-// 0x40def0
+// FUNCTION: WF 0x40def0
 int CSndBuf::CreateBuffer(WAVEFORMATEX* format, int size) {
   DSBUFFERDESC desc;
   ZeroMemory(&desc, sizeof(desc));
@@ -57,7 +58,7 @@ int CSndBuf::CreateBuffer(WAVEFORMATEX* format, int size) {
   return 1;
 }
 
-// 0x40dfd0
+// FUNCTION: WF 0x40dfd0
 void CSndBufList::Remove(CSndBuf* buffer) {
   if (buffer->prev_ != NULL) {
     buffer->prev_->next_ = buffer->next_;
@@ -76,7 +77,7 @@ void CSndBufList::Remove(CSndBuf* buffer) {
   buffer->id_ = -1;
 }
 
-// 0x40e1d0
+// FUNCTION: WF 0x40e1d0
 CSndBuf::CSndBuf() {
   buffer_ = NULL;
   path_ = NULL;
@@ -85,7 +86,7 @@ CSndBuf::CSndBuf() {
   name_ = kName;
 }
 
-// 0x40e230
+// FUNCTION: WF 0x40e230
 void CSndBuf::Release() {
   if (flags_ == 0) {
     return;
@@ -105,7 +106,7 @@ void CSndBuf::Release() {
   flags_ = 0;
 }
 
-// 0x40e2a0
+// FUNCTION: WF 0x40e2a0
 CSndFile* CSndBuf::OpenSndFile(const char* path, WAVEFORMATEX* format) {
   CSndFile* file;
   switch (tolower(path[strlen(path) - 1])) {
@@ -136,7 +137,7 @@ CSndFile* CSndBuf::OpenSndFile(const char* path, WAVEFORMATEX* format) {
   return file;
 }
 
-// 0x40e420
+// FUNCTION: WF 0x40e420
 int CSndBuf::Fill(void* out, CSndFile* file, int offset, int size, int loop) {
   char* dest = static_cast<char*>(out);
   int read = file->Read(dest, size);
@@ -162,7 +163,7 @@ int CSndBuf::Fill(void* out, CSndFile* file, int offset, int size, int loop) {
   return 1;
 }
 
-// 0x40e4b0
+// FUNCTION: WF 0x40e4b0
 int CSndBuf::Write(CSndFile* file, int offset, int size, int loop) {
   if (size < 0 || offset + size > size_) {
     size = size_ - offset;
@@ -182,7 +183,7 @@ int CSndBuf::Write(CSndFile* file, int offset, int size, int loop) {
   return result;
 }
 
-// 0x40e560
+// FUNCTION: WF 0x40e560
 int CSndBuf::SetPath(const char* path, CSndFile* file, WAVEFORMATEX* format) {
   path_ = new char[strlen(path) + 1];
   if (path_ == NULL) {
@@ -198,7 +199,7 @@ int CSndBuf::SetPath(const char* path, CSndFile* file, WAVEFORMATEX* format) {
   return 1;
 }
 
-// 0x40e610
+// FUNCTION: WF 0x40e610
 int CSndBuf::Load(const char* path, unsigned int flags, unsigned int group) {
   if (flags_ != 0) {
     Release();
@@ -231,7 +232,7 @@ int CSndBuf::Load(const char* path, unsigned int flags, unsigned int group) {
   return 0;
 }
 
-// 0x40e720
+// FUNCTION: WF 0x40e720
 void CSndBuf::Restore() {
   if (buffer_ == NULL || path_ == NULL) {
     return;

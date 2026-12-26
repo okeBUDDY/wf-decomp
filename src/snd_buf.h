@@ -33,6 +33,7 @@ class CSndBufLink : public Object {
   CSndBuf* next_;  // 0x10
 };
 
+// VTABLE: WF 0x45226c
 class CSndBuf : public CSndBufLink {
  public:
   enum Flags {
@@ -47,7 +48,7 @@ class CSndBuf : public CSndBufLink {
 
   CSndBuf();  // 0x40e1d0
 
-  // 0x40e210
+  // FUNCTION: WF 0x40e210
   virtual const char* GetName() { return "CSndBuf"; }
   virtual void Release();  // 0x40e230
   // Called when the sound system pauses.
@@ -57,7 +58,7 @@ class CSndBuf : public CSndBufLink {
   // Loads `path` into a new buffer in the volume group `group` (0..3).
   virtual int Load(const char* path, unsigned int flags,
                    unsigned int group);  // 0x40e610
-  // 0x40e220
+  // FUNCTION: WF 0x40e220
   virtual const char* GetPath() { return path_ != NULL ? path_ : ""; }
   // Returns the buffer, or a duplicate when it is already in use.
   virtual IDirectSoundBuffer* GetBuffer();  // 0x40de80

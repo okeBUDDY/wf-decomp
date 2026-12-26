@@ -8,7 +8,26 @@
 #include "hls_hit_image.h"
 #include "snd_sys.h"
 
-// 0x407900
+// GLOBAL: WF 0x468eb4
+ActorSystem* ActorSystem::instance_;
+// GLOBAL: WF 0x468eb8
+int ActorSystem::flags_;
+// GLOBAL: WF 0x468ebc
+ActorSystem* Actor::system_;
+// GLOBAL: WF 0x468ec0
+CSndBuf* Actor::hit_sound_;
+// GLOBAL: WF 0x468ec4
+CSndBuf* Actor::guard_sound_;
+// GLOBAL: WF 0x468ec8
+Channel* Actor::hit_channel_;
+// GLOBAL: WF 0x468ecc
+Channel* Actor::guard_channel_;
+// GLOBAL: WF 0x468ed0
+Actor::DestroyHook Actor::destroy_hook_;
+// GLOBAL: WF 0x468ed4
+Actor::DamageHook Actor::damage_hook_;
+
+// FUNCTION: WF 0x407900
 void Actor::LerpColor(DWORD from, DWORD to, int num, int den) {
   const Color* a = reinterpret_cast<const Color*>(&from);
   const Color* b = reinterpret_cast<const Color*>(&to);
@@ -19,7 +38,7 @@ void Actor::LerpColor(DWORD from, DWORD to, int num, int den) {
   c->a = a->a + (b->a - a->a) * num / den;
 }
 
-// 0x407980
+// FUNCTION: WF 0x407980
 int ActorSystem::Register(int id, ActorControl* control) {
   if (controls_ != NULL && control != NULL) {
     if (id <= 0) {
@@ -42,10 +61,12 @@ int ActorSystem::Register(int id, ActorControl* control) {
   return 0;
 }
 
-HLSNullObject g_null_sprite;  // 0x468ed8
-HLSHitImage g_hit_image;      // 0x468ee0
+// GLOBAL: WF 0x468ed8
+HLSNullObject g_null_sprite;
+// GLOBAL: WF 0x468ee0
+HLSHitImage g_hit_image;
 
-// 0x407a10
+// FUNCTION: WF 0x407a10
 void ActorSystem::SetDamageSound(int damage, CSndBuf* sound, Channel* channel) {
   switch (damage) {
     case Actor::kDamageArmor:
@@ -59,7 +80,7 @@ void ActorSystem::SetDamageSound(int damage, CSndBuf* sound, Channel* channel) {
   }
 }
 
-// 0x407aa0
+// FUNCTION: WF 0x407aa0
 Actor* Actor::HitTest() {
   int shift = g_hit_image.shift_;
   int x = static_cast<int>(screen.m[2][0]) >> shift;
@@ -76,7 +97,7 @@ Actor* Actor::HitTest() {
   return NULL;
 }
 
-// 0x407b30
+// FUNCTION: WF 0x407b30
 void Actor::Flash() {
   if (hit_points > 0) {
     hit_points = -hit_points;
@@ -87,7 +108,7 @@ void Actor::Flash() {
   }
 }
 
-// 0x407b60
+// FUNCTION: WF 0x407b60
 void ActorSystem::Link(Actor* actor) {
   Actor** head = &layers_[actor->layer];
   Actor* other = *head;
@@ -109,7 +130,7 @@ void ActorSystem::Link(Actor* actor) {
   }
 }
 
-// 0x407be0
+// FUNCTION: WF 0x407be0
 void Actor::InitRoot() {
   flags = kDead;
   low_hit_points = 0;
@@ -125,7 +146,7 @@ void Actor::InitRoot() {
   SetIdentity(&relative);
 }
 
-// 0x407c80
+// FUNCTION: WF 0x407c80
 void Actor::Reset() {
   team = 0;
   id = 0;
@@ -146,7 +167,7 @@ void Actor::Reset() {
   color = 0xffffffff;
 }
 
-// 0x407ce0
+// FUNCTION: WF 0x407ce0
 Actor::Actor() : flags(0) {
   Transform* t = &relative;
   t->m[0][0] = t->m[1][1] = t->m[2][2] = 1.0f;
@@ -156,7 +177,7 @@ Actor::Actor() : flags(0) {
   Reset();
 }
 
-// 0x407d40
+// FUNCTION: WF 0x407d40
 int Actor::Init(ActorControl* control, Actor* parent, float x, float y,
                 unsigned short layer, unsigned short angle, void* param) {
   flags &= 0xffff;
@@ -205,7 +226,7 @@ int Actor::Init(ActorControl* control, Actor* parent, float x, float y,
   return 1;
 }
 
-// 0x407ef0
+// FUNCTION: WF 0x407ef0
 int Actor::Restore(const ActorDesc* desc) {
   SetSprite(desc->sprite);
   flags = desc->flags;
@@ -225,7 +246,7 @@ int Actor::Restore(const ActorDesc* desc) {
   return 1;
 }
 
-// 0x407f90
+// FUNCTION: WF 0x407f90
 Actor* Actor::Draw() {
   if (flags & kAdditive) {
     sprite->Draw(&screen, color, 1);
@@ -246,7 +267,7 @@ Actor* Actor::Draw() {
   return draw_next;
 }
 
-// 0x408050
+// FUNCTION: WF 0x408050
 ActorSystem::ActorSystem() {
   reserved_ = 0;
   app_ = NULL;
@@ -257,7 +278,7 @@ ActorSystem::ActorSystem() {
   max_actors_ = 0x400;
 }
 
-// 0x4080f0
+// FUNCTION: WF 0x4080f0
 Actor* ActorSystem::Create(int id, Actor* parent, float x, float y,
                            unsigned short layer, unsigned short angle,
                            void* param) {
@@ -286,7 +307,7 @@ Actor* ActorSystem::Create(int id, Actor* parent, float x, float y,
   return NULL;
 }
 
-// 0x408190
+// FUNCTION: WF 0x408190
 Actor* ActorSystem::Spawn(const ActorDesc* desc) {
   Actor* actor = &actors_[reserved_ + 1];
   int count = max_actors_ - reserved_;
@@ -301,7 +322,7 @@ Actor* ActorSystem::Spawn(const ActorDesc* desc) {
   return actor->Restore(desc) ? actor : NULL;
 }
 
-// 0x4081f0
+// FUNCTION: WF 0x4081f0
 void ActorSystem::DrawAll() {
   g_hit_image.Clear();
   HL3D* d3d = app_->d3d;
@@ -318,7 +339,7 @@ void ActorSystem::DrawAll() {
   }
 }
 
-// 0x4082b0
+// FUNCTION: WF 0x4082b0
 void Actor::Destroy(int debris, int notify) {
   if (notify && parent->control != NULL) {
     parent->control->OnChildDestroyed(parent, this);
@@ -372,7 +393,7 @@ void Actor::Destroy(int debris, int notify) {
   }
 }
 
-// 0x408480
+// FUNCTION: WF 0x408480
 void ActorSystem::DestroyAll() {
   flags_ |= 1;
   Actor* next;
@@ -382,7 +403,7 @@ void ActorSystem::DestroyAll() {
   }
 }
 
-// 0x4084b0
+// FUNCTION: WF 0x4084b0
 int Actor::Damage(int amount, Actor* source) {
   Actor* actor = this;
   for (;;) {
@@ -428,7 +449,7 @@ int Actor::Damage(int amount, Actor* source) {
   }
 }
 
-// 0x4085c0
+// FUNCTION: WF 0x4085c0
 int Actor::Move() {
   if (flags & kDebris) {
     return 0;
@@ -528,7 +549,7 @@ int Actor::Move() {
   return 1;
 }
 
-// 0x408970
+// FUNCTION: WF 0x408970
 int ActorSystem::Initialize(Application* app) {
   app_ = app;
   controls_ =
@@ -567,7 +588,7 @@ int ActorSystem::Initialize(Application* app) {
   return 1;
 }
 
-// 0x408b70
+// FUNCTION: WF 0x408b70
 void ActorSystem::Finalize() {
   g_hit_image.Release();
   if (actors_ != NULL) {
@@ -590,7 +611,7 @@ void ActorSystem::Finalize() {
   }
 }
 
-// 0x408c20
+// FUNCTION: WF 0x408c20
 void ActorSystem::MoveAll() {
   actors_[0].low_hit_points = (app_->frame_count & 0x42) == 0;
   last_dead_ = 0;
@@ -608,3 +629,17 @@ void ActorSystem::MoveAll() {
     }
   }
 }
+
+// The compiler's initializers and atexit destructors of the globals above.
+
+// SYNTHETIC: WF 0x450720
+// $E1
+
+// SYNTHETIC: WF 0x450740
+// $E4
+
+// SYNTHETIC: WF 0x4508e0
+// $E2
+
+// SYNTHETIC: WF 0x4508f0
+// $E5

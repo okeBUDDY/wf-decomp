@@ -7,20 +7,22 @@
 #include "file.h"
 #include "game.h"
 
-const char* kRankNames[ScoreTable::kEntries] = {
-    "1ST", "2ND", "3RD", "4TH", "5TH", "6TH", "7TH", "8TH"};  // 0x45de80
-char g_text_buffer[256];                                      // 0x468d90
+// GLOBAL: WF 0x45de80
+const char* kRankNames[ScoreTable::kEntries] = {"1ST", "2ND", "3RD", "4TH",
+                                                "5TH", "6TH", "7TH", "8TH"};
+// GLOBAL: WF 0x468d90
+char g_text_buffer[256];
 
-// 0x420f60
+// FUNCTION: WF 0x420f60
 ScoreTable::ScoreTable() {
   path_[0] = '\0';
   rank_ = -1;
 }
 
-// 0x420f80
+// FUNCTION: WF 0x420f80
 void ScoreTable::SetRules(const GameRules* rules) { rules_ = *rules; }
 
-// 0x420fa0
+// FUNCTION: WF 0x420fa0
 void ScoreTable::Reset() {
   ScoreEntry* entry = entries_;
   unsigned score = 80000;
@@ -34,7 +36,7 @@ void ScoreTable::Reset() {
   rank_ = -1;
 }
 
-// 0x420fe0
+// FUNCTION: WF 0x420fe0
 int ScoreTable::FindRank(const ScoreEntry* entry) {
   int rank;
   for (rank = kEntries - 1; rank >= 0; --rank) {
@@ -49,7 +51,7 @@ int ScoreTable::FindRank(const ScoreEntry* entry) {
   return rank;
 }
 
-// 0x421010
+// FUNCTION: WF 0x421010
 void ScoreTable::Insert(const ScoreEntry* entry, int rank) {
   if (rank < 0) {
     // The search of FindRank(), written out (calling it changes the
@@ -73,7 +75,7 @@ void ScoreTable::Insert(const ScoreEntry* entry, int rank) {
   rank_ = rank;
 }
 
-// 0x4210c0
+// FUNCTION: WF 0x4210c0
 int ScoreTable::Format(char* text) {
   const ScoreEntry* entry = entries_;
   strcpy(text, "   NAME SCORE      STG DEAD TIME\n\n\n");
@@ -85,6 +87,7 @@ int ScoreTable::Format(char* text) {
       begin = "@@1";
       end = "@@0";
     } else {
+      // STRING: WF 0x45182e
       end = "";
       begin = "";
     }
@@ -97,7 +100,7 @@ int ScoreTable::Format(char* text) {
   return strlen(text) - (rank_ >= 0 ? 6 : 0);
 }
 
-// 0x4211e0
+// FUNCTION: WF 0x4211e0
 int ScoreTable::Save() {
   File file;
   if (!file.Open(path_, File::kWrite)) {
@@ -122,7 +125,7 @@ int ScoreTable::Save() {
   return 1;
 }
 
-// 0x421330
+// FUNCTION: WF 0x421330
 void ScoreTable::Recover() {
   MessageBox(g_application.window, "Score data was broken.", "WARNING",
              MB_ICONWARNING);
@@ -130,7 +133,7 @@ void ScoreTable::Recover() {
   Save();
 }
 
-// 0x421360
+// FUNCTION: WF 0x421360
 int ScoreTable::Load() {
   File file;
   if (path_[0] == '\0' || !file.Open(path_, File::kRead)) {
@@ -169,7 +172,7 @@ int ScoreTable::Load() {
   return 0;
 }
 
-// 0x421540
+// FUNCTION: WF 0x421540
 int ScoreTable::Store() {
   File file;
   if (path_[0] == '\0' || !file.Open(path_, File::kReadUpdate)) {
@@ -216,7 +219,7 @@ int ScoreTable::Store() {
   return 1;
 }
 
-// 0x4217b0
+// FUNCTION: WF 0x4217b0
 void ScoreTable::Import() {
   File file;
   if (!file.Open(path_, File::kRead)) {
@@ -244,7 +247,7 @@ void ScoreTable::Import() {
   }
 }
 
-// 0x421990
+// FUNCTION: WF 0x421990
 void ScoreTable::Init(const char* path) {
   g_game.GetDefaultRules(&rules_);
   strcpy(path_, path);

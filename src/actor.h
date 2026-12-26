@@ -34,6 +34,7 @@ struct Color {
 };
 
 // The sprite of an actor without one: draws nothing (vtable 0x451d3c).
+// VTABLE: WF 0x451d3c
 class HLSNullObject : public HLSObject {
  public:
   virtual void Draw(const Transform* transform, D3DCOLOR color, int blend) {}
@@ -41,6 +42,7 @@ class HLSNullObject : public HLSObject {
 
 extern HLSNullObject g_null_sprite;  // 0x468ed8
 
+// VTABLE: WF 0x451d4c
 class Actor {
  public:
   enum Flags {
@@ -187,5 +189,20 @@ class Actor {
   Transform screen;         // 0xa0
   Transform relative;       // 0xe0, to the parent
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x407a50
+// ??0HLSNullObject@@QAE@XZ
+
+// SYNTHETIC: WF 0x407a70
+// HLSNullObject::`scalar deleting destructor'
+
+// FUNCTION: WF 0x407a90
+// ??1Actor@@UAE@XZ
+
+// SYNTHETIC: WF 0x408090
+// Actor::`vector deleting destructor'
 
 #endif  // WF_ACTOR_H_

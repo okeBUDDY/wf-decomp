@@ -13,6 +13,7 @@
 
 class HL3D;
 
+// VTABLE: WF 0x4517e8
 class HLCamera : public Task {
  public:
   enum Flags {

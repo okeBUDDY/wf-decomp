@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+// VTABLE: WF 0x451dd0
 class Thread {
  public:
   Thread() : id_(0), handle_(NULL), running_(0), exit_code_(0) {}
@@ -37,5 +38,15 @@ class Thread {
   int running_;    // 0x0c, cleared to stop Run()
   int exit_code_;  // 0x10
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x408e80
+// Thread::`scalar deleting destructor'
+
+// SoundThread's implicit destructor, the only one called, is the same code.
+// FUNCTION: WF 0x408ec0
+// ??1SoundThread@@UAE@XZ
 
 #endif  // WF_THREAD_H_

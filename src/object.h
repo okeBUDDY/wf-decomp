@@ -8,6 +8,7 @@
 
 #include <windows.h>
 
+// VTABLE: WF 0x451270
 class Object {
  public:
   Object();             // 0x403810
@@ -34,5 +35,14 @@ class Object {
   static char message_[256];        // 0x468988
   static char error_message_[256];  // 0x468a88
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x401070
+// Object::`scalar deleting destructor'
+
+// FUNCTION: WF 0x401090
+// ??1Object@@UAE@XZ
 
 #endif  // WF_OBJECT_H_

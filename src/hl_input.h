@@ -77,6 +77,7 @@ class HLInpDev : public Object {
 };
 
 // The system keyboard (vtable 0x451be8).
+// VTABLE: WF 0x451be8
 class HLKeyboard : public HLInpDev {
  public:
   virtual int GetPressed();                            // 0x405d00
@@ -91,6 +92,7 @@ class HLKeyboard : public HLInpDev {
 };
 
 // A joystick (vtable 0x451bd4).
+// VTABLE: WF 0x451bd4
 class HLJoystick : public HLInpDev {
  public:
   virtual int GetPressed();                            // 0x405b70
@@ -101,6 +103,7 @@ class HLJoystick : public HLInpDev {
 
 // Polls the pads every frame, even while the time is stopped (vtable
 // 0x451a3c).
+// VTABLE: WF 0x451a3c
 class InputTask : public Task {
  public:
   InputTask() {
@@ -116,6 +119,7 @@ class InputTask : public Task {
   HLInput* input_;  // 0x14
 };
 
+// VTABLE: WF 0x451a50
 class HLInput : public System {
  public:
   enum { kMaxPads = 4 };

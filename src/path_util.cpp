@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-// 0x4022e0
+// FUNCTION: WF 0x4022e0
 const char* GetFileName(const char* path) {
   for (const char* p = path + strlen(path); p > path; --p) {
     if (*p == '\\' || *p == '/') {
@@ -12,7 +12,7 @@ const char* GetFileName(const char* path) {
   return path;
 }
 
-// 0x402320
+// FUNCTION: WF 0x402320
 int GetFileWriteTime(const char* path, FILETIME* time) {
   HANDLE file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL,
                             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);

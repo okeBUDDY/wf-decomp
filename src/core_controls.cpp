@@ -15,7 +15,22 @@
 #include "snd_sys.h"
 #include "sounds.h"
 
-// 0x413c30
+// GLOBAL: WF 0x469130
+ActorDesc BulletCoreControl::desc_;
+// GLOBAL: WF 0x469164
+ActorDesc ShellCoreControl::desc_;
+// GLOBAL: WF 0x469198
+ActorDesc LaserControl::glow_desc_;
+// GLOBAL: WF 0x4691cc
+ActorDesc LaserControl::beam_desc_;
+// GLOBAL: WF 0x469200
+int LaserControl::sound_users_[2];
+// GLOBAL: WF 0x469208
+ActorDesc SparkCoreControl::desc_;
+// GLOBAL: WF 0x46923c
+ActorDesc StreamCoreControl::desc_;
+
+// FUNCTION: WF 0x413c30
 int MissileControl::OnMove(Actor* actor) {
   if (actor->speed <= 0.0f) {
     return 0;
@@ -35,7 +50,7 @@ struct LaserWork {
   short sound;           // 0x42, 0/1: holds channel 19/20, 2: fading out
 };
 
-// 0x414430
+// FUNCTION: WF 0x414430
 void LaserControl::OnDestroy(Actor* actor) {
   switch (reinterpret_cast<LaserWork*>(actor->work)->sound) {
     case 0:
@@ -62,7 +77,7 @@ struct BulletCoreWork : PartWork {
   float speed;                // 0x5c, of the bullets
 };
 
-// 0x4139c0
+// FUNCTION: WF 0x4139c0
 void BulletCoreControl::Setup(Actor* actor, int rank) {
   BulletCoreWork* work = reinterpret_cast<BulletCoreWork*>(actor->work);
   short interval = rank / 10 * 4 + 4;
@@ -75,7 +90,7 @@ void BulletCoreControl::Setup(Actor* actor, int rank) {
   work->volley_time = interval;
 }
 
-// 0x413a40
+// FUNCTION: WF 0x413a40
 int BulletCoreControl::Initialize() {
   memset(&desc_, 0, sizeof(desc_));
   desc_.color = 0xffffffff;
@@ -89,7 +104,7 @@ int BulletCoreControl::Initialize() {
   return 1;
 }
 
-// 0x413aa0
+// FUNCTION: WF 0x413aa0
 int BulletCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   actor->SetSprite(g_pats.sys[0].Get(48));
@@ -98,7 +113,7 @@ int BulletCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x413b00
+// FUNCTION: WF 0x413b00
 int BulletCoreControl::OnMove(Actor* actor) {
   BulletCoreWork* work = reinterpret_cast<BulletCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -136,14 +151,14 @@ struct MissileCoreWork : PartWork {
   short delay;  // 0x58
 };
 
-// 0x413be0
+// FUNCTION: WF 0x413be0
 void MissileCoreControl::Setup(Actor* actor, int rank) {
   MissileCoreWork* work = reinterpret_cast<MissileCoreWork*>(actor->work);
   work->speed = rank * 0.05f + 5.0f;
   work->delay = 240 - rank * 150 / 100;
 }
 
-// 0x413c60
+// FUNCTION: WF 0x413c60
 int MissileCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   actor->SetSprite(g_pats.sys[0].Get(53));
@@ -152,7 +167,7 @@ int MissileCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x413cc0
+// FUNCTION: WF 0x413cc0
 int MissileCoreControl::OnMove(Actor* actor) {
   MissileCoreWork* work = reinterpret_cast<MissileCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -172,7 +187,7 @@ struct MissileWork {
   MissileCoreWork* launcher;  // 0x38
 };
 
-// 0x413d50
+// FUNCTION: WF 0x413d50
 int MissileControl::OnCreate(Actor* actor, void* param) {
   MissileWork* work = reinterpret_cast<MissileWork*>(actor->work);
   work->launcher = static_cast<MissileCoreWork*>(param);
@@ -194,7 +209,7 @@ struct ShellCoreWork : PartWork {
   float speed;     // 0x5c
 };
 
-// 0x413dc0
+// FUNCTION: WF 0x413dc0
 void ShellCoreControl::Setup(Actor* actor, int rank) {
   ShellCoreWork* work = reinterpret_cast<ShellCoreWork*>(actor->work);
   work->count = (rank >> 3) + 1;
@@ -206,7 +221,7 @@ void ShellCoreControl::Setup(Actor* actor, int rank) {
   work->interval = 40 - rank * 20 / 100;
 }
 
-// 0x413e30
+// FUNCTION: WF 0x413e30
 int ShellCoreControl::Initialize() {
   memset(&desc_, 0, sizeof(desc_));
   desc_.color = 0xffffffff;
@@ -221,7 +236,7 @@ int ShellCoreControl::Initialize() {
   return 1;
 }
 
-// 0x413ea0
+// FUNCTION: WF 0x413ea0
 int ShellCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   actor->SetSprite(g_pats.sys[0].Get(49));
@@ -230,7 +245,7 @@ int ShellCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x413f00
+// FUNCTION: WF 0x413f00
 int ShellCoreControl::OnMove(Actor* actor) {
   ShellCoreWork* work = reinterpret_cast<ShellCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -261,7 +276,7 @@ struct LaserCoreWork : PartWork {
   short delay;     // 0x5c
 };
 
-// 0x413fc0
+// FUNCTION: WF 0x413fc0
 void LaserCoreControl::Setup(Actor* actor, int rank) {
   LaserCoreWork* work = reinterpret_cast<LaserCoreWork*>(actor->work);
   if (rank < 33) {
@@ -275,7 +290,7 @@ void LaserCoreControl::Setup(Actor* actor, int rank) {
   work->volley_time = work->duration + 10;
 }
 
-// 0x414040
+// FUNCTION: WF 0x414040
 int LaserCoreControl::Initialize() {
   memset(&LaserControl::beam_desc_, 0, sizeof(LaserControl::beam_desc_));
   LaserControl::beam_desc_.color = 0xffffffff;
@@ -294,7 +309,7 @@ int LaserCoreControl::Initialize() {
   return 1;
 }
 
-// 0x4140d0
+// FUNCTION: WF 0x4140d0
 int LaserCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   actor->SetSprite(g_pats.sys[0].Get(50));
@@ -303,7 +318,7 @@ int LaserCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414130
+// FUNCTION: WF 0x414130
 int LaserCoreControl::OnMove(Actor* actor) {
   LaserCoreWork* work = reinterpret_cast<LaserCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -345,7 +360,7 @@ struct HomingCoreWork : PartWork {
   short delay;     // 0x56
 };
 
-// 0x414650
+// FUNCTION: WF 0x414650
 void HomingCoreControl::Setup(Actor* actor, int rank) {
   HomingCoreWork* work = reinterpret_cast<HomingCoreWork*>(actor->work);
   short interval = rank / 35 * 8 + 8;
@@ -354,7 +369,7 @@ void HomingCoreControl::Setup(Actor* actor, int rank) {
   work->volley_time = interval;
 }
 
-// 0x414700
+// FUNCTION: WF 0x414700
 int HomingCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   reinterpret_cast<PartWork*>(actor->work)->flags &= ~PartWork::kAims;
@@ -364,7 +379,7 @@ int HomingCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414760
+// FUNCTION: WF 0x414760
 int HomingCoreControl::OnMove(Actor* actor) {
   HomingCoreWork* work = reinterpret_cast<HomingCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -399,7 +414,7 @@ struct HomingMissileWork {
   short homing;        // 0x3c, frames it still turns to the player
 };
 
-// 0x414830
+// FUNCTION: WF 0x414830
 int HomingMissileControl::OnCreate(Actor* actor, void* param) {
   Prepare(actor, param);
   HomingMissileWork* work = reinterpret_cast<HomingMissileWork*>(actor->work);
@@ -414,7 +429,7 @@ int HomingMissileControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414ac0
+// FUNCTION: WF 0x414ac0
 int HomingMissileControl::OnMove(Actor* actor) {
   HomingMissileWork* work = reinterpret_cast<HomingMissileWork*>(actor->work);
   if (actor->age > 30 && work->homing > 0) {
@@ -440,12 +455,13 @@ struct SmokeWork {
 };
 
 // The colors of the smoke by age (0: keep the color).
+// GLOBAL: WF 0x45d568
 D3DCOLOR g_smoke_colors[21] = {
     0xffffffff, 0, 0xfffefbb2, 0, 0xfffef97f, 0, 0, 0, 0xfffec15d, 0, 0, 0,
     0xffff8337, 0, 0,          0, 0xffc03d19, 0, 0, 0, 0,
 };
 
-// 0x4148d0
+// FUNCTION: WF 0x4148d0
 int SmokeControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -459,7 +475,7 @@ int SmokeControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414940
+// FUNCTION: WF 0x414940
 int SmokeControl::OnMove(Actor* actor) {
   SmokeWork* work = reinterpret_cast<SmokeWork*>(actor->work);
   if (actor->age < 21) {
@@ -492,7 +508,7 @@ struct SparkCoreWork : PartWork {
   short delay;  // 0x5a
 };
 
-// 0x414b40
+// FUNCTION: WF 0x414b40
 void SparkCoreControl::Setup(Actor* actor, int rank) {
   SparkCoreWork* work = reinterpret_cast<SparkCoreWork*>(actor->work);
   work->count = rank * 25 / 100 + 5;
@@ -501,7 +517,7 @@ void SparkCoreControl::Setup(Actor* actor, int rank) {
   work->delay = 120 - rank * 60 / 100;
 }
 
-// 0x414ba0
+// FUNCTION: WF 0x414ba0
 int SparkCoreControl::Initialize() {
   memset(&desc_, 0, sizeof(desc_));
   desc_.color = 0xffffffff;
@@ -516,7 +532,7 @@ int SparkCoreControl::Initialize() {
   return 1;
 }
 
-// 0x414c10
+// FUNCTION: WF 0x414c10
 int SparkCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   actor->SetSprite(g_pats.sys[0].Get(52));
@@ -525,7 +541,7 @@ int SparkCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414c70
+// FUNCTION: WF 0x414c70
 int SparkCoreControl::OnMove(Actor* actor) {
   SparkCoreWork* work = reinterpret_cast<SparkCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -557,7 +573,7 @@ struct StreamCoreWork : PartWork {
   short amplitude;  // 0x5c, of the sweep
 };
 
-// 0x414dc0
+// FUNCTION: WF 0x414dc0
 void StreamCoreControl::Setup(Actor* actor, int rank) {
   StreamCoreWork* work = reinterpret_cast<StreamCoreWork*>(actor->work);
   short sweep = rank * 240 / 100 + 120;
@@ -566,7 +582,7 @@ void StreamCoreControl::Setup(Actor* actor, int rank) {
   work->volley_time = sweep;
 }
 
-// 0x414e20
+// FUNCTION: WF 0x414e20
 int StreamCoreControl::Initialize() {
   memset(&desc_, 0, sizeof(desc_));
   desc_.color = 0xffffffff;
@@ -580,7 +596,7 @@ int StreamCoreControl::Initialize() {
   return 1;
 }
 
-// 0x414e80
+// FUNCTION: WF 0x414e80
 int StreamCoreControl::OnCreate(Actor* actor, void* param) {
   InitCore(actor, param);
   actor->SetSprite(g_pats.sys[0].Get(54));
@@ -595,7 +611,7 @@ int StreamCoreControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414f20
+// FUNCTION: WF 0x414f20
 int StreamCoreControl::OnMove(Actor* actor) {
   StreamCoreWork* work = reinterpret_cast<StreamCoreWork*>(actor->work);
   if (work->state != kEventFire) {
@@ -634,22 +650,26 @@ int StreamCoreControl::OnMove(Actor* actor) {
 // Control 43 -----------------------------------------------------------------
 
 // The animations of the beam by LaserCoreWork::mode.
+// GLOBAL: WF 0x45d518
 short g_beam_scripts[3][4] = {
     {17, 40, 18, -1},
     {17, 40, 19, -1},
     {17, 40, 20, -1},
 };
+// GLOBAL: WF 0x45d530
 AnmData g_beam_anims[3] = {
     {&g_pats.add[0], g_beam_scripts[0]},
     {&g_pats.add[0], g_beam_scripts[1]},
     {&g_pats.add[0], g_beam_scripts[2]},
 };
 // The beam stops after 8 segments outside this rectangle.
+// GLOBAL: WF 0x45d548
 FloatRect g_beam_bounds = {-120.0f, -120.0f, 760.0f, 600.0f};
 // The width of the beam by LaserCoreWork::mode.
+// GLOBAL: WF 0x45d558
 float g_beam_scales[3] = {1.0f, 1.5f, 2.0f};
 
-// 0x414210
+// FUNCTION: WF 0x414210
 int LaserControl::OnCreate(Actor* actor, void* param) {
   LaserWork* work = reinterpret_cast<LaserWork*>(actor->work);
   work->owner = static_cast<LaserCoreWork*>(param);
@@ -698,7 +718,7 @@ int LaserControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x414480
+// FUNCTION: WF 0x414480
 int LaserControl::OnMove(Actor* actor) {
   LaserWork* work = reinterpret_cast<LaserWork*>(actor->work);
   // The beam flickers.
@@ -723,7 +743,7 @@ int LaserControl::OnMove(Actor* actor) {
   return 1;
 }
 
-// 0x414550
+// FUNCTION: WF 0x414550
 void LaserControl::OnEvent(Actor* actor, int event, int targets) {
   LaserWork* work = reinterpret_cast<LaserWork*>(actor->work);
   if (event != 2 || work->sound == 2) {

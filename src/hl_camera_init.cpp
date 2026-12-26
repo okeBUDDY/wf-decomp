@@ -2,7 +2,7 @@
 // assume SetPosition() keeps ecx, which VC7.1 does within one file.
 #include "hl_camera.h"
 
-// 0x403fd0
+// FUNCTION: WF 0x403fd0
 int HLCamera::Initialize() {
   home_eye_.x = 0;
   home_eye_.y = 0;

@@ -13,6 +13,7 @@ struct Application;
 
 class HLDevSet;
 
+// VTABLE: WF 0x4518fc
 class Graphics : public System {
  public:
   enum { kMaxSurfaces = 128 };
@@ -71,5 +72,17 @@ class Graphics : public System {
   // 0x7c, malloc()ed: the surfaces to restore after a mode change.
   HLSurface** surfaces_;
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x405450
+// Graphics::`scalar deleting destructor'
+
+// FUNCTION: WF 0x405470
+// ??1Graphics@@UAE@XZ
+
+// FUNCTION: WF 0x40c730
+// ?Blt@Graphics@@QAEXXZ
 
 #endif  // WF_GRAPHICS_H_

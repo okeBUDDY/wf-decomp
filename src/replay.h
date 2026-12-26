@@ -10,6 +10,7 @@
 
 class Actor;
 
+// VTABLE: WF 0x451528
 class Replay : public Object {
  public:
   enum Modes { kNone, kRecord, kPlay };
@@ -73,5 +74,14 @@ class Replay : public Object {
 };
 
 extern Replay g_replay;  // 0x467b10
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x402290
+// ??1Replay@@UAE@XZ
+
+// SYNTHETIC: WF 0x4022c0
+// Replay::`scalar deleting destructor'
 
 #endif  // WF_REPLAY_H_

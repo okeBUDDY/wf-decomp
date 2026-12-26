@@ -11,9 +11,10 @@
 #include "profile.h"
 
 // What an empty set shows and stores.
-char kNoDevice[] = "No device";  // 0x45d1ac
+// GLOBAL: WF 0x45d1ac
+char kNoDevice[] = "No device";
 
-// 0x4040c0
+// FUNCTION: WF 0x4040c0
 int HLDevSet::Select(const char* name) {
   if (count_ == 0 && strcmp(name, kNoDevice) == 0) {
     return 1;
@@ -29,7 +30,7 @@ int HLDevSet::Select(const char* name) {
   return 0;
 }
 
-// 0x404180
+// FUNCTION: WF 0x404180
 void HLDevSet::Select(unsigned char index) {
   if (count_ != 0) {
     selected_ = index;
@@ -41,7 +42,7 @@ void HLDevSet::Select(unsigned char index) {
   }
 }
 
-// 0x4041e0
+// FUNCTION: WF 0x4041e0
 void HLDevSet::Fill(HWND combo, int enabled) {
   if (!enabled) {
     SendMessageA(combo, CB_ADDSTRING, 0,
@@ -58,7 +59,7 @@ void HLDevSet::Fill(HWND combo, int enabled) {
   SendMessageA(combo, CB_SETCURSEL, selected_, 0);
 }
 
-// 0x404280
+// FUNCTION: WF 0x404280
 void HLDevSet::ReadSelection(HWND combo) {
   if (count_ == 0) {
     selected_ = 0;
@@ -71,7 +72,7 @@ void HLDevSet::ReadSelection(HWND combo) {
   kind_ = entries_[selected_].kind;
 }
 
-// 0x4042f0
+// FUNCTION: WF 0x4042f0
 void HLDevSet::CopyName(char* out, const char* name) {
   *out = '\0';
   while (*name == ' ') {
@@ -87,7 +88,7 @@ void HLDevSet::CopyName(char* out, const char* name) {
   }
 }
 
-// 0x404350
+// FUNCTION: WF 0x404350
 void HLDevice::Finalize() {
   graphics_.Clear();
   sound_.Clear();
@@ -100,7 +101,7 @@ void HLDevice::Finalize() {
   }
 }
 
-// 0x4043f0
+// FUNCTION: WF 0x4043f0
 int HLDevice::CheckDisplay(HWND window) {
   if (app_->flags & AppSettings::kFullScreen) {
     return 1;
@@ -118,7 +119,7 @@ int HLDevice::CheckDisplay(HWND window) {
   return 1;
 }
 
-// 0x404480
+// FUNCTION: WF 0x404480
 void HLDevice::InitDialog(HWND dialog) {
   graphics_.Fill(GetDlgItem(dialog, kGraphicsCombo),
                  app_->graphics_flags & AppSettings::kDirectDraw);
@@ -155,7 +156,7 @@ void HLDevice::InitDialog(HWND dialog) {
   }
 }
 
-// 0x4045e0
+// FUNCTION: WF 0x4045e0
 void HLDevice::ReadDialog(HWND dialog) {
   graphics_.ReadSelection(GetDlgItem(dialog, kGraphicsCombo));
   sound_.ReadSelection(GetDlgItem(dialog, kSoundCombo));
@@ -171,7 +172,7 @@ void HLDevice::ReadDialog(HWND dialog) {
   }
 }
 
-// 0x404730
+// FUNCTION: WF 0x404730
 void HLDevSet::Add(const GUID* guid, const char* name, int named) {
   if (count_ == kMaxEntries) {
     return;
@@ -195,7 +196,7 @@ void HLDevSet::Add(const GUID* guid, const char* name, int named) {
   ++count_;
 }
 
-// 0x404840
+// FUNCTION: WF 0x404840
 HLDevice::HLDevice() {
   name_ = "HLDevice";
   app_ = NULL;
@@ -205,10 +206,10 @@ HLDevice::HLDevice() {
   pad_count_ = 1;
 }
 
-// 0x404910
+// FUNCTION: WF 0x404910
 HLDevice::~HLDevice() {}
 
-// 0x404e40
+// FUNCTION: WF 0x404e40
 INT_PTR CALLBACK HLDevice::DialogProc(HWND dialog, UINT message, WPARAM wparam,
                                       LPARAM lparam) {
   if (message == WM_INITDIALOG) {
@@ -258,7 +259,7 @@ INT_PTR CALLBACK HLDevice::DialogProc(HWND dialog, UINT message, WPARAM wparam,
   return FALSE;
 }
 
-// 0x404030
+// FUNCTION: WF 0x404030
 int HLDevSet::Assign(const HLDevSet& other) {
   if (entries_ == NULL) {
     if (!Alloc()) {
@@ -273,7 +274,7 @@ int HLDevSet::Assign(const HLDevSet& other) {
   return 1;
 }
 
-// 0x404980
+// FUNCTION: WF 0x404980
 void HLDevice::LoadSettings() {
   app_->profile.SetSection("DirectX");
   if (app_->options & AppSettings::kScreenChoice) {
@@ -315,7 +316,7 @@ void HLDevice::LoadSettings() {
   }
 }
 
-// 0x404bb0
+// FUNCTION: WF 0x404bb0
 void HLDevice::SaveSettings() {
   app_->profile.SetSection("DirectX");
   if (app_->options & AppSettings::kScreenChoice) {

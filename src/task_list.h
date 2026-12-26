@@ -29,6 +29,7 @@ class Task : public Object {
 // priority.
 #define TASK_APPEND (reinterpret_cast<Task*>(1))
 
+// VTABLE: WF 0x451fe0 FOLDED
 class TaskList : public Object {
  public:
   TaskList();  // 0x403af0

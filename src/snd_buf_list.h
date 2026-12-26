@@ -4,6 +4,7 @@
 
 #include "snd_buf.h"
 
+// VTABLE: WF 0x451dd8
 class CSndBufList {
  public:
   CSndBufList() {
@@ -44,5 +45,11 @@ class CSndBufList {
   CSndBuf* head_;  // 0x08
   CSndBuf* tail_;  // 0x0c
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x408ea0
+// CSndBufList::`scalar deleting destructor'
 
 #endif  // WF_SND_BUF_LIST_H_

@@ -5,7 +5,7 @@
 #include "application.h"
 #include "hl_device.h"
 
-// 0x405270
+// FUNCTION: WF 0x405270
 BOOL WINAPI Graphics::EnumDeviceProc(GUID* guid, LPSTR description, LPSTR name,
                                      LPVOID context, HMONITOR monitor) {
   IDirectDraw7* ddraw;
@@ -23,7 +23,7 @@ BOOL WINAPI Graphics::EnumDeviceProc(GUID* guid, LPSTR description, LPSTR name,
   return DDENUMRET_OK;
 }
 
-// 0x405300
+// FUNCTION: WF 0x405300
 void Graphics::UpdateWindowRect(HWND window) {
   if (app_ != NULL) {
     window_rect_.top = 0;
@@ -34,7 +34,7 @@ void Graphics::UpdateWindowRect(HWND window) {
   }
 }
 
-// 0x405350
+// FUNCTION: WF 0x405350
 void Graphics::ClipCursor(int clip) {
   if (app_ != NULL && (app_->flags & Application::kFullScreen)) {
     if (clip) {
@@ -56,7 +56,7 @@ void Graphics::ClipCursor(int clip) {
   }
 }
 
-// 0x4053e0
+// FUNCTION: WF 0x4053e0
 Graphics::Graphics() {
   ddraw_ = NULL;
   device_ = NULL;
@@ -67,7 +67,7 @@ Graphics::Graphics() {
   name_ = "HLDraw";
 }
 
-// 0x405480
+// FUNCTION: WF 0x405480
 int Graphics::Initialize(Application* app) {
   app_ = app;
   HLSurface::graphics_ = this;
@@ -172,7 +172,7 @@ int Graphics::Initialize(Application* app) {
   return 1;
 }
 
-// 0x405810
+// FUNCTION: WF 0x405810
 void Graphics::Finalize() {
   if (ddraw_ == NULL) {
     return;
@@ -202,10 +202,10 @@ void Graphics::Finalize() {
   ddraw_ = NULL;
 }
 
-// 0x4058e0
+// FUNCTION: WF 0x4058e0
 void Graphics::Pause() { ClipCursor(0); }
 
-// 0x405910
+// FUNCTION: WF 0x405910
 void Graphics::Resume() {
   ClipCursor(1);
   if (surfaces_ != NULL) {
@@ -219,7 +219,7 @@ void Graphics::Resume() {
   back_.Restore();
 }
 
-// 0x405a30
+// FUNCTION: WF 0x405a30
 int Graphics::EnumDevices(HLDevSet* set) {
   if (DirectDrawEnumerateEx(EnumDeviceProc, set,
                             DDENUM_ATTACHEDSECONDARYDEVICES) != DD_OK) {

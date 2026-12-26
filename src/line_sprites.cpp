@@ -8,16 +8,19 @@
 #include "hl_3d.h"
 
 // The triangle of the ring.
-ShockwaveSprite g_shockwave;  // 0x46904c
-LaserSprite g_laser;          // 0x4690f0
+// GLOBAL: WF 0x46904c
+ShockwaveSprite g_shockwave;
+// GLOBAL: WF 0x4690f0
+LaserSprite g_laser;
 
+// GLOBAL: WF 0x45d5bc
 static D3DVECTOR g_shockwave_points[3] = {
     {-18.0f, -960.0f, 0.5f},
     {18.0f, -960.0f, 0.5f},
     {-2.0f, 0.0f, 0.5f},
-};  // 0x45d5bc
+};
 
-// 0x415120
+// FUNCTION: WF 0x415120
 void ShockwaveSprite::Draw(const Transform* transform, D3DCOLOR color,
                            int blend) {
   if (!(color & 0xff000000)) {
@@ -38,7 +41,7 @@ void ShockwaveSprite::Draw(const Transform* transform, D3DCOLOR color,
   }
 }
 
-// 0x415220
+// FUNCTION: WF 0x415220
 void LaserSprite::Reset(float x, float y) {
   tip_x_ = x;
   tip_y_ = y - kMaxLength;
@@ -48,7 +51,7 @@ void LaserSprite::Reset(float x, float y) {
   spread_ = 16;
 }
 
-// 0x415250
+// FUNCTION: WF 0x415250
 void LaserSprite::Move(float x, float y, int hold, float push_x, float push_y) {
   if (hold) {
     tip_x_ = x + tip_x_ - x_;
@@ -78,7 +81,7 @@ void LaserSprite::Move(float x, float y, int hold, float push_x, float push_y) {
   y_ = y;
 }
 
-// 0x4153c0
+// FUNCTION: WF 0x4153c0
 LaserSprite::LaserSprite() {
   tip_x_ = 0.0f;
   tip_y_ = -140.0f;
@@ -93,7 +96,7 @@ LaserSprite::LaserSprite() {
   points_[0].z = 0.5f;
 }
 
-// 0x415400
+// FUNCTION: WF 0x415400
 void LaserSprite::Draw(const Transform* transform, D3DCOLOR color, int blend) {
   if (!(color & 0xff000000)) {
     return;
@@ -117,3 +120,17 @@ void LaserSprite::Draw(const Transform* transform, D3DCOLOR color, int blend) {
       break;
   }
 }
+
+// The compiler's initializers and atexit destructors of the globals above.
+
+// SYNTHETIC: WF 0x450780
+// $E1
+
+// SYNTHETIC: WF 0x4507a0
+// $E4
+
+// SYNTHETIC: WF 0x450910
+// $E2
+
+// SYNTHETIC: WF 0x450920
+// $E5

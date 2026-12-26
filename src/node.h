@@ -14,6 +14,7 @@ struct Vector3 {
   float z;
 };
 
+// VTABLE: WF 0x451538
 class Node : public Object {
  public:
   Node();  // 0x402700

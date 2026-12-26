@@ -19,23 +19,31 @@
 // The characters of a name: the letters, digits, signs, '<' (delete) and
 // '$' (end), with spaces between the groups. Static, so VC knows no store
 // changes it.
+// GLOBAL: WF 0x45dc48
 static const char* kNameChars =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 %&+-/!?.,_ <$";  // 0x45dc48
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 %&+-/!?.,_ <$";
+
+// /OPT:ICF folds this into SmallExplosionControl::Initialize, the same code.
+// FUNCTION: WF 0x410340 FOLDED
+int GameHud::InitNameEntryScreen() { return 1; }
 
 // The scrolling bars above and below the window, and their texels in
 // font2.png.
+// GLOBAL: WF 0x45dc4c
 static D3DVECTOR kBarPoints[4] = {
-    {-320, -8, 0}, {448, -8, 0}, {-320, 8, 0}, {448, 8, 0}};  // 0x45dc4c
-static POINTS kBarTexels[4] = {
-    {0, 32}, {768, 32}, {0, 48}, {768, 48}};  // 0x45dc7c
+    {-320, -8, 0}, {448, -8, 0}, {-320, 8, 0}, {448, 8, 0}};
+// GLOBAL: WF 0x45dc7c
+static POINTS kBarTexels[4] = {{0, 32}, {768, 32}, {0, 48}, {768, 48}};
 // The window's backdrop.
+// GLOBAL: WF 0x45dc8c
 static D3DVECTOR kBackdrop[4] = {
-    {-320, -59, 0}, {320, -59, 0}, {-320, 60, 0}, {320, 60, 0}};  // 0x45dc8c
+    {-320, -59, 0}, {320, -59, 0}, {-320, 60, 0}, {320, 60, 0}};
 // The line under the letter being entered.
-static D3DVECTOR kNameCursor[2] = {{0, 18, 0}, {16, 18, 0}};  // 0x45dcbc
+// GLOBAL: WF 0x45dcbc
+static D3DVECTOR kNameCursor[2] = {{0, 18, 0}, {16, 18, 0}};
 // The box around the selected character.
-static D3DVECTOR kCharCursor[4] = {
-    {0, 0, 0}, {8, 0, 0}, {0, 8, 0}, {8, 8, 0}};  // 0x45dcd4
+// GLOBAL: WF 0x45dcd4
+static D3DVECTOR kCharCursor[4] = {{0, 0, 0}, {8, 0, 0}, {0, 8, 0}, {8, 8, 0}};
 
 // kNameChars.
 enum {
@@ -48,7 +56,7 @@ enum {
   kNameLength = 3,
 };
 
-// 0x41f5a0
+// FUNCTION: WF 0x41f5a0
 void GameHud::InitNameEntry() {
   name_entry_texts_[kEntryScore] = NULL;
   name_entry_texts_[kEntryPrompt] = NULL;
@@ -56,7 +64,7 @@ void GameHud::InitNameEntry() {
   name_entry_texts_[kEntryChars] = NULL;
 }
 
-// 0x41f5b0
+// FUNCTION: WF 0x41f5b0
 void GameHud::ReleaseNameEntry() {
   if (name_entry_texts_[kEntryScore] != NULL) {
     name_entry_texts_[kEntryScore]->Release();
@@ -76,7 +84,7 @@ void GameHud::ReleaseNameEntry() {
   }
 }
 
-// 0x41f600
+// FUNCTION: WF 0x41f600
 int GameHud::EnterName() {
   HLInpDev* pad = g_application.input->pad(0);
   unsigned short pressed = pad->pressed();
@@ -164,7 +172,7 @@ int GameHud::EnterName() {
   return 0;
 }
 
-// 0x41fc90
+// FUNCTION: WF 0x41fc90
 int GameHud::MoveNameEntry() {
   int step = step_;
   switch (step) {
@@ -247,7 +255,7 @@ int GameHud::MoveNameEntry() {
   return 0;
 }
 
-// 0x41f830
+// FUNCTION: WF 0x41f830
 void GameHud::DrawNameEntry() {
   HL3D* d3d = g_application.d3d;
   Transform transform;

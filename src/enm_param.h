@@ -56,6 +56,7 @@ struct EnmPlanPart : EnmPlanItem {
 };
 
 // The contents of plan.dat (vtable 0x4514ac, enm_plan.cpp).
+// VTABLE: WF 0x4514ac
 class EnmPlan {
  public:
   enum { kWeaponKind = 0x8000001 };
@@ -89,6 +90,7 @@ class EnmPlan {
 // operation, its argument and how far it got. CEnmParam runs a tactic in
 // tactic_program_ (op = the tactic id), and the tactics start the move,
 // turn and fire programs that BossBodyControl runs on the body.
+// VTABLE: WF 0x4514b0
 class EnmProgram {
  public:
   EnmProgram() {  // 0x419e40
@@ -245,6 +247,7 @@ struct EnmState {
   short unused_82_;          // 0x82, never used
 };
 
+// VTABLE: WF 0x4514b8
 class CEnmParam : public System {
  public:
   enum Codes {
@@ -463,5 +466,32 @@ class CEnmParam : public System {
 };
 
 extern CEnmParam g_enm_param;  // 0x4677b0
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x401a50
+// ??1EnmPlan@@UAE@XZ
+
+// SYNTHETIC: WF 0x401a60
+// EnmPlan::`scalar deleting destructor'
+
+// FUNCTION: WF 0x401a90
+// ??1EnmProgram@@UAE@XZ
+
+// SYNTHETIC: WF 0x401aa0
+// EnmProgram::`scalar deleting destructor'
+
+// FUNCTION: WF 0x401b30
+// ??1CEnmParam@@UAE@XZ
+
+// SYNTHETIC: WF 0x401bd0
+// CEnmParam::`scalar deleting destructor'
+
+// FUNCTION: WF 0x417c00
+// ?ClearTitles@CEnmParam@@QAEXXZ
+
+// FUNCTION: WF 0x419e40
+// ??0EnmProgram@@QAE@XZ
 
 #endif  // WF_ENM_PARAM_H_

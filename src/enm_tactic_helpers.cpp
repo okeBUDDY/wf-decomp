@@ -7,7 +7,7 @@
 #include "actor.h"
 #include "actor_control.h"
 
-// 0x416170
+// FUNCTION: WF 0x416170
 int CEnmParam::IsSideBeaten(Actor* boss, int percent) {
   if (state_.tactic_mask & 2) {
     int left = parts_alive_[0] * 100 / start_parts_[0];
@@ -25,7 +25,7 @@ int CEnmParam::IsSideBeaten(Actor* boss, int percent) {
   return 0;
 }
 
-// 0x4163f0
+// FUNCTION: WF 0x4163f0
 void CEnmParam::RunOpening(Actor* boss, int next_step) {
   if (tactic_program_.step >= next_step) {
     return;
@@ -67,7 +67,7 @@ void CEnmParam::RunOpening(Actor* boss, int next_step) {
   }
 }
 
-// 0x4173a0
+// FUNCTION: WF 0x4173a0
 int CEnmParam::GlowArmor(Actor* actor, int time) {
   if (armored_parts_[0] <= 0 && armored_parts_[1] <= 0) {
     return 0;
@@ -79,7 +79,7 @@ int CEnmParam::GlowArmor(Actor* actor, int time) {
   return 1;
 }
 
-// 0x4173f0
+// FUNCTION: WF 0x4173f0
 int CEnmParam::StartTransform(Actor* actor) {
   if (transform_parts_[0] <= 0 && transform_parts_[1] <= 0) {
     return 0;

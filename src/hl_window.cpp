@@ -7,9 +7,10 @@
 #include "graphics.h"
 #include "hl_sync.h"
 
-static char kName[] = "HLWindow";  // 0x45d32c
+// GLOBAL: WF 0x45d32c
+static char kName[] = "HLWindow";
 
-// 0x40ca90
+// FUNCTION: WF 0x40ca90
 void HLWindow::SetMouseHandler(MouseFunc func, void* user) {
   if (app_ == NULL || app_->window == NULL) {
     return;
@@ -29,7 +30,7 @@ void HLWindow::SetMouseHandler(MouseFunc func, void* user) {
   mouse_flags_ = 0;
 }
 
-// 0x40cb30
+// FUNCTION: WF 0x40cb30
 int HLWindow::OnMouse(UINT msg, WPARAM wparam, LPARAM lparam) {
   int result = 0;
   switch (msg) {
@@ -84,20 +85,20 @@ int HLWindow::OnMouse(UINT msg, WPARAM wparam, LPARAM lparam) {
   return result;
 }
 
-// 0x40cda0
+// FUNCTION: WF 0x40cda0
 void Application::RequestReset() {
   if (reset_func != NULL) {
     flags |= kReset;
   }
 }
 
-// 0x40cdc0
+// FUNCTION: WF 0x40cdc0
 int CALLBACK HLWindow::NoWordBreak(LPSTR text, int start, int length,
                                    int code) {
   return 0;
 }
 
-// 0x40cdd0
+// FUNCTION: WF 0x40cdd0
 HLWindow::HLWindow() {
   name_ = kName;
   app_ = NULL;
@@ -114,7 +115,7 @@ HLWindow::HLWindow() {
   mouse_flags_ = 0;
 }
 
-// 0x40ce30
+// FUNCTION: WF 0x40ce30
 void HLWindow::Finalize() {
   SetMouseHandler(NULL, NULL);
   if (app_->window != NULL) {
@@ -141,7 +142,7 @@ void HLWindow::Finalize() {
   DeleteObject(pgothic_font_);
 }
 
-// 0x40cf30
+// FUNCTION: WF 0x40cf30
 LRESULT CALLBACK HLWindow::WndProc(HWND hwnd, UINT msg, WPARAM wparam,
                                    LPARAM lparam) {
   HLWindow* window;
@@ -249,7 +250,7 @@ LRESULT CALLBACK HLWindow::WndProc(HWND hwnd, UINT msg, WPARAM wparam,
   return DefWindowProc(hwnd, msg, wparam, lparam);
 }
 
-// 0x40d230
+// FUNCTION: WF 0x40d230
 int HLWindow::Initialize(Application* app) {
   app_ = app;
   HICON icon;

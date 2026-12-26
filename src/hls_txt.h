@@ -20,6 +20,7 @@ struct Glyph {
 };
 
 // vtable 0x451f9c.
+// VTABLE: WF 0x451f9c
 class HLSTxt : public HLSObject {
  public:
   enum Flags { kOwnsText = 0x1 };
@@ -60,6 +61,7 @@ class HLSTxt : public HLSObject {
   HLSTxtSys* system_;   // 0x10
 };
 
+// VTABLE: WF 0x451fe0 FOLDED
 class HLSTxtSys : public Object {
  public:
   enum { kMaxMappings = 16 };
@@ -126,5 +128,14 @@ class HLSTxtSys : public Object {
   const D3DCOLOR* palette_;         // 0x6c, for "@@<digit>"
   float* widths_;                   // 0x70
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x40acd0
+// ??0HLSTxt@@QAE@XZ
+
+// SYNTHETIC: WF 0x40b010
+// HLSTxt::`vector deleting destructor'
 
 #endif  // WF_HLS_TXT_H_

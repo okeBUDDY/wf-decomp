@@ -6,7 +6,7 @@
 #include "enm_param.h"
 #include "fonts.h"
 
-// 0x417c10
+// FUNCTION: WF 0x417c10
 void CEnmParam::ChooseTitle() {
   EnmTitle title;
   memset(&title, 0xff, sizeof(title));
@@ -232,7 +232,7 @@ static inline const char* TheJa(const char* word) {
   return "ザ";
 }
 
-// 0x418030
+// FUNCTION: WF 0x418030
 void CEnmParam::FormatTitleJa(char* out) {
   char name[64] = "", weapon[64] = "";
   if (state_.title.words[0] >= 0) {
@@ -288,7 +288,7 @@ extern const char* g_weapon_words_en[];   // 0x45d850
 extern const char* g_level_words_en[];    // 0x45d870
 extern const char* g_variant_words_en[];  // 0x45d8c8
 
-// 0x418400
+// FUNCTION: WF 0x418400
 void CEnmParam::FormatTitleEn(char* out) {
   char name[64] = "", weapon[64] = "";
   char first = state_.title.words[0];
@@ -331,3 +331,74 @@ void CEnmParam::FormatTitleEn(char* out) {
     }
   }
 }
+
+// The words of the titles. They come after the functions: with their
+// initializers in view, VC builds FormatTitleJa and FormatTitleEn
+// differently.
+// GLOBAL: WF 0x45d5e0
+EnmTitleWord g_title_words_ja[26] = {
+    {"ピュアハート", 0},   {"アタック", 0},       {"ワイド", 0},
+    {"アーマード", 0},     {"アタッカー", 0},     {"ワイダー", 0},
+    {"アーマー", 0},       {"ダブル", 0},         {"バスタード", 0},
+    {"ウイング", 0},       {"トルネード", 0},     {"ストライカー", 0},
+    {"アームズ", 0},       {"ディフェンダー", 0}, {"ムラマサ", 1},
+    {"フェニックス", 0},   {"バーサーカー", 0},   {"スコルピオン", 0},
+    {"アスラ", 1},         {"ヘカトンケイル", 0}, {"ビッグマグナム", 0},
+    {"ハンマーヘッド", 0}, {"イセワン", 1},       {"カタストロフィ", 1},
+    {"アルマゲドン", 1},   {"インフィニティ", 1},
+};
+
+// GLOBAL: WF 0x45d6b0
+const char* g_weapon_words_ja[8] = {
+    "バルカン",   "キャノン", "ビーム",   "ポッド",
+    "スマッシュ", "ボマー",   "ニードル", "フォース",
+};
+
+// GLOBAL: WF 0x45d6d0
+const char* g_level_words_ja[22] = {
+    "",       "",       "ツイン", "トライ", "テトラ", "ペンタ",
+    "ヘキサ", "セヴン", "オクタ", "ナイン", "デカ",   "ウンデカ",
+    "ドデカ", "",       "ヘクト", "",       "メガ",   "",
+    "ギガ",   "",       "テラ",   NULL,
+};
+
+// GLOBAL: WF 0x45d728
+const char* g_variant_words_ja[22] = {
+    "カスタム",   "ツヴァイ",     "オメガ",       "グレート",     "スーパー",
+    "マキシマム", "パーフェクト", "フルサイズ",   "デス",         "エックス",
+    "ファイナル", "リターンズ",   "ヘル",         "ファンタジー", "エキサイト",
+    "クレイジー", "ブラボー",     "エクセレント", "スペシャル",   "ゴンザレス",
+    "エターナル", NULL,
+};
+
+// GLOBAL: WF 0x45d780
+EnmTitleWord g_title_words_en[26] = {
+    {"PURE HEART", 0}, {"ATTACK ", 0},     {"WIDE ", 0},    {"ARMORED ", 0},
+    {"ATTACKER", 0},   {"WIDER", 0},       {"ARMOR", 0},    {"DOUBLE ", 0},
+    {"BUSTERD ", 0},   {"WING ", 0},       {"TORNADO ", 0}, {"STRIKER", 0},
+    {"ARMS", 0},       {"DEFENDER", 0},    {"MURAMASA", 1}, {"PHOENIX", 0},
+    {"BERSERKER", 0},  {"SCORPION", 0},    {"ASURA", 1},    {"HEKATONCHEIR", 0},
+    {"BIG MAGNUM", 0}, {"HAMMER HEAD", 0}, {"ISE-ONE", 1},  {"CATASTROPHE", 1},
+    {"ARMAGEDDON", 1}, {"INFINITY", 1},
+};
+
+// GLOBAL: WF 0x45d850
+const char* g_weapon_words_en[8] = {
+    "VULCAN", "CANNON", "BEAM", "POD", "SMASH", "BOMBER", "NEEDLE", "FORCE",
+};
+
+// GLOBAL: WF 0x45d870
+const char* g_level_words_en[22] = {
+    "",        "",       "TWIN-",  "TRI-",  "TETRA-", "PENTA-",
+    "HEXA-",   "SEVEN-", "OCTA-",  "NINE-", "DECA-",  "UNDECA-",
+    "DODECA-", "",       "HECTO-", "",      "MEGA-",  "",
+    "GIGA-",   "",       "TERA-",  NULL,
+};
+
+// GLOBAL: WF 0x45d8c8
+const char* g_variant_words_en[21] = {
+    " CUSTOM",  " ZWEI",      " OMEGA",   " GREAT", " SUPER", " MAXIMUM",
+    " PERFECT", " FULL SIZE", " DEATH",   " X",     " FINAL", " RETURNS",
+    " HELL",    " FANTASY",   " EXCITE",  " CRAZY", " BRAVO", " EXCELLENT",
+    " SPECIAL", " GONZALEZ",  " ETERNAL",
+};

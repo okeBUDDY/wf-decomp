@@ -8,14 +8,14 @@ inline void HLSTxt::BindTexture() {
   SetTexture(system_->app_->d3d, texture_, 0);
 }
 
-// 0x41ca70
+// FUNCTION: WF 0x41ca70
 void HLSTxt::Print(int x, int y, D3DCOLOR color, int count) {
   BindTexture();
   system_->Print(static_cast<float>(x), static_cast<float>(y), text_, NULL,
                  color, count);
 }
 
-// 0x41dfd0
+// FUNCTION: WF 0x41dfd0
 void HLSTxt::Print(int x, int y, const D3DCOLOR* palette, int count) {
   BindTexture();
   system_->Print(static_cast<float>(x), static_cast<float>(y), text_, palette,

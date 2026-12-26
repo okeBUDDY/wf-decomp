@@ -2,32 +2,33 @@
 
 // ov_callbacks over a File.
 
-// 0x40e840
+// FUNCTION: WF 0x40e840
 static size_t ReadCallback(void* buffer, size_t size, size_t count,
                            void* source) {
   File* file = static_cast<File*>(source);
   return file->Read(buffer, size * count) / size;
 }
 
-// 0x40e870
+// FUNCTION: WF 0x40e870
 static int SeekCallback(void* source, ogg_int64_t offset, int origin) {
   File* file = static_cast<File*>(source);
   return file->Seek(static_cast<long>(offset), origin);
 }
 
-// 0x40e890
+// FUNCTION: WF 0x40e890
 static int CloseCallback(void* source) { return 0; }
 
-// 0x40e8a0
+// FUNCTION: WF 0x40e8a0
 static long TellCallback(void* source) {
   File* file = static_cast<File*>(source);
   return file->Tell();
 }
 
+// GLOBAL: WF 0x45d344
 static ov_callbacks kCallbacks = {ReadCallback, SeekCallback, CloseCallback,
-                                  TellCallback};  // 0x45d344
+                                  TellCallback};
 
-// 0x40e790
+// FUNCTION: WF 0x40e790
 void CSndFileOGG::Seek(int position) {
   if (size_ != 0) {
     ov_pcm_seek(&vorbis_, position / block_align_);
@@ -35,7 +36,7 @@ void CSndFileOGG::Seek(int position) {
   }
 }
 
-// 0x40e7d0
+// FUNCTION: WF 0x40e7d0
 int CSndFileOGG::Read(void* buffer, int size) {
   if (size_ == 0) {
     return 0;
@@ -56,7 +57,7 @@ int CSndFileOGG::Read(void* buffer, int size) {
   return size;
 }
 
-// 0x40e8b0
+// FUNCTION: WF 0x40e8b0
 void CSndFileOGG::Close() {
   if (size_ != 0) {
     ov_clear(&vorbis_);
@@ -69,7 +70,7 @@ void CSndFileOGG::Close() {
   }
 }
 
-// 0x40e8f0
+// FUNCTION: WF 0x40e8f0
 int CSndFileOGG::Open(const char* path, WAVEFORMATEX* format, int from_disk) {
   file_ = from_disk ? new File : new PackFile;
   if (file_ == NULL) {

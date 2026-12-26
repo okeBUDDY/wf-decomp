@@ -9,6 +9,7 @@
 
 class HLSurface;
 
+// VTABLE: WF 0x451fe0 FOLDED
 class HLSHitImage : public Object {
  public:
   enum { kMaxHeight = 120 };

@@ -8,6 +8,7 @@ class Actor;
 class HLSTxt;
 class Task;
 
+// VTABLE: WF 0x453474
 class FnTitle : public UserFunc {
  public:
   FnTitle();                 // 0x41df30

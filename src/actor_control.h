@@ -128,6 +128,7 @@ enum ControlIds {
   kControlStreamCore = 49,
 };
 
+// VTABLE: WF 0x45237c
 class ActorControl {
  public:
   ActorControl() {}
@@ -140,11 +141,11 @@ class ActorControl {
   virtual void OnDestroy(Actor* actor) = 0;
   // Returns 0 when the actor is done.
   virtual int OnMove(Actor* actor) = 0;
-  // 0x40fde0
+  // FUNCTION: WF 0x40fde0
   virtual void OnEvent(Actor* actor, int event, int targets) {}
-  // 0x40fdf0
+  // FUNCTION: WF 0x40fdf0
   virtual void OnChildDestroyed(Actor* parent, Actor* child) {}
-  // 0x40fe00
+  // FUNCTION: WF 0x40fe00
   virtual int OnMessage(Actor* actor, int message, int param) { return 0; }
 };
 
@@ -208,10 +209,8 @@ class LinkedPartControl : public PartControl {
   virtual int OnMove(Actor* actor);                            // 0x419cc0
   virtual void OnEvent(Actor* actor, int event, int targets);  // 0x419370
   virtual void OnChildDestroyed(Actor* parent, Actor* child);  // 0x419400
-  // 0x40fe30
-  virtual int GetScore(Actor* actor);
-  // 0x40fe40
-  virtual int GetHitPoints(Actor* actor);
+  virtual int GetScore(Actor* actor);                          // 0x40fe30
+  virtual int GetHitPoints(Actor* actor);                      // 0x40fe40
   // Spawns the glow (control 22) on `actor`; 0 when it cannot.
   int SpawnGlow(Actor* actor);  // 0x418ec0
   // InitPart() plus the look of the part.
@@ -239,6 +238,7 @@ class CorePartControl : public PartControl {
 // Simple controls ---------------------------------------------------------
 
 // Control 1: the player.
+// VTABLE: WF 0x4523a0
 class PlayerControl : public ActorControl {
  public:
   enum Weapons { kShot, kLaser, kWeapons };
@@ -268,6 +268,7 @@ class PlayerControl : public ActorControl {
 };
 
 // Control 8.
+// VTABLE: WF 0x4523c4
 class EffectControl : public ActorControl {
  public:
   virtual int Initialize();  // 0x412c80
@@ -282,6 +283,7 @@ class EffectControl : public ActorControl {
 };
 
 // Control 16.
+// VTABLE: WF 0x4523e8
 class PlayerExplosionControl : public ActorControl {
  public:
   virtual int Initialize();  // 0x410540
@@ -303,22 +305,35 @@ class PlayerExplosionControl : public ActorControl {
   }
 
 // Control 17; OnCreate 0x410930, OnMove 0x410500.
+// VTABLE: WF 0x45240c
+// class SmallExplosionControl
 WF_SIMPLE_CONTROL(SmallExplosionControl);
 // Control 18; OnCreate 0x410a00, OnMove 0x410a80.
+// VTABLE: WF 0x452430
+// class MediumExplosionControl
 WF_SIMPLE_CONTROL(MediumExplosionControl);
 // Control 19; OnCreate 0x410be0, OnMove 0x410710.
+// VTABLE: WF 0x452454
+// class LargeExplosionControl
 WF_SIMPLE_CONTROL(LargeExplosionControl);
 // Control 21, the smoke of a missile; OnCreate 0x4148d0, OnMove 0x414940.
+// VTABLE: WF 0x452614
+// class SmokeControl
 WF_SIMPLE_CONTROL(SmokeControl);
 // Control 22, the glow of an armored part; OnCreate 0x410470, OnMove
 // 0x410350.
+// VTABLE: WF 0x45249c
+// class GlowControl
 WF_SIMPLE_CONTROL(GlowControl);
 // Control 23, the flare of a part; OnCreate 0x411380, OnMove 0x411450.
+// VTABLE: WF 0x4524c0
+// class FlareControl
 WF_SIMPLE_CONTROL(FlareControl);
 
 #undef WF_SIMPLE_CONTROL
 
 // Control 20.
+// VTABLE: WF 0x452478
 class BossExplosionControl : public ActorControl {
  public:
   virtual int Initialize() { return 1; }
@@ -329,6 +344,7 @@ class BossExplosionControl : public ActorControl {
 };
 
 // Control 35.
+// VTABLE: WF 0x45270c
 class TurretControl : public ActorControl {
  public:
   virtual int Initialize();  // 0x412820
@@ -347,6 +363,7 @@ class TurretControl : public ActorControl {
 };
 
 // Control 43.
+// VTABLE: WF 0x45258c
 class LaserControl : public ActorControl {
  public:
   virtual int Initialize() { return 1; }
@@ -369,6 +386,7 @@ class LaserControl : public ActorControl {
 // Scored controls ---------------------------------------------------------
 
 // Control 45.
+// VTABLE: WF 0x4525e8
 class HomingMissileControl : public ScoredControl {
  public:
   virtual int Initialize() { return 1; }
@@ -381,6 +399,7 @@ class HomingMissileControl : public ScoredControl {
 };
 
 // Control 48.
+// VTABLE: WF 0x452670
 class MissileControl : public ScoredControl {
  public:
   virtual int Initialize() { return 1; }
@@ -413,6 +432,7 @@ struct BossBodyWork {
 };
 
 // Control 32.
+// VTABLE: WF 0x452730
 class BossBodyControl : public LinkedPartControl {
  public:
   virtual int Initialize();  // 0x411500
@@ -456,6 +476,7 @@ class BossBodyControl : public LinkedPartControl {
 };
 
 // Control 33.
+// VTABLE: WF 0x452760
 class BossArmControl : public LinkedPartControl {
  public:
   virtual int Initialize() { return 1; }
@@ -464,6 +485,7 @@ class BossArmControl : public LinkedPartControl {
 };
 
 // Control 34.
+// VTABLE: WF 0x452790
 class JointPartControl : public LinkedPartControl {
  public:
   virtual int Initialize() { return 1; }
@@ -484,6 +506,7 @@ class JointPartControl : public LinkedPartControl {
   virtual void Setup(Actor* actor, int rank);
 
 // Control 40: bullets (spawns 13 bullets at a time).
+// VTABLE: WF 0x4524e4
 class BulletCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(1000, 20, 0)
   virtual int Initialize();  // 0x413a40
@@ -494,6 +517,7 @@ class BulletCoreControl : public CorePartControl {
 };
 
 // Control 41: a fan of shells.
+// VTABLE: WF 0x45251c
 class ShellCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(1200, 30, 1)
   virtual int Initialize();  // 0x413e30
@@ -504,6 +528,7 @@ class ShellCoreControl : public CorePartControl {
 };
 
 // Control 42: a laser (control 43).
+// VTABLE: WF 0x452554
 class LaserCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(1200, 30, 2)
   virtual int Initialize();  // 0x414040
@@ -511,6 +536,7 @@ class LaserCoreControl : public CorePartControl {
 };
 
 // Control 44: homing missiles (control 45).
+// VTABLE: WF 0x4525b0
 class HomingCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(2000, 40, 3)
   virtual int Initialize() { return 1; }
@@ -518,6 +544,7 @@ class HomingCoreControl : public CorePartControl {
 };
 
 // Control 47: slow missiles (control 48).
+// VTABLE: WF 0x452638
 class MissileCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(2000, 40, 5)
   virtual int Initialize() { return 1; }
@@ -525,6 +552,7 @@ class MissileCoreControl : public CorePartControl {
 };
 
 // Control 46: a spray of sparks.
+// VTABLE: WF 0x45269c
 class SparkCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(2500, 40, 4)
   virtual int Initialize();  // 0x414ba0
@@ -535,6 +563,7 @@ class SparkCoreControl : public CorePartControl {
 };
 
 // Control 49: a sweeping stream of bullets.
+// VTABLE: WF 0x4526d4
 class StreamCoreControl : public CorePartControl {
   WF_CORE_CONTROL_BODY(2500, 40, 6)
   virtual int Initialize();  // 0x414e20
@@ -545,5 +574,72 @@ class StreamCoreControl : public CorePartControl {
 };
 
 #undef WF_CORE_CONTROL_BODY
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x406900
+// ?Finalize@PlayerControl@@UAEXXZ
+
+// FUNCTION: WF 0x40fd40
+// ?GetScore@BulletCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fd50
+// ?GetHitPoints@BulletCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fd60
+// ?GetScore@ShellCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fd70
+// ?GetHitPoints@ShellCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fd80
+// ?GetScore@HomingCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fd90
+// ?GetScore@SparkCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fda0
+// ?GetHitPoints@HomingCoreControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fdb0
+// ?GetScore@HomingMissileControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fdc0
+// ?GetHitPoints@HomingMissileControl@@UAEHPAVActor@@@Z
+
+// FUNCTION: WF 0x40fdd0
+// ?GetHitPoints@MissileControl@@UAEHPAVActor@@@Z
+
+// SYNTHETIC: WF 0x40fe10
+// ActorControl::`scalar deleting destructor'
+
+// FUNCTION: WF 0x40fe60
+// ?OnDestroy@EffectControl@@UAEXPAVActor@@@Z
+
+// FUNCTION: WF 0x40fe70
+// ?GetLevel@LaserCoreControl@@UAEHXZ
+
+// FUNCTION: WF 0x40fe80
+// ?GetLevel@HomingCoreControl@@UAEHXZ
+
+// FUNCTION: WF 0x40fe90
+// ?GetLevel@MissileCoreControl@@UAEHXZ
+
+// FUNCTION: WF 0x40fea0
+// ?GetLevel@SparkCoreControl@@UAEHXZ
+
+// FUNCTION: WF 0x40feb0
+// ?GetLevel@StreamCoreControl@@UAEHXZ
+
+// FUNCTION: WF 0x40fec0
+// ?GetHitPoints@BossBodyControl@@UAEHPAVActor@@@Z
+
+// SYNTHETIC: WF 0x40fed0
+// PlayerControl::`scalar deleting destructor'
+
+// PlayerControl's implicit destructor, the only one called, is the same code.
+// FUNCTION: WF 0x40fef0
+// ??1PlayerControl@@UAE@XZ
 
 #endif  // WF_ACTOR_CONTROL_H_

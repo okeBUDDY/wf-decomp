@@ -57,6 +57,10 @@ to verify the result. Never commit `wf.exe`, `data.bin` or toolchain binaries.
     `d9c7e86a243fb043d87c23f496b15742ec7c328e`). Default:
     `/root/wf/tools/dxsdk/apr2005`.
   * `WINEPREFIX` defaults to `/root/.wine-wf`.
+  * For `tools/build_recomp.py` and `tools/libsyms.py`, `msobj71.dll` (7.10.3077, from the
+    same VS.NET 2003 release) must sit next to `link.exe`: LINK needs it for `/DEBUG`.
+* reccmp, for the comparison in "Comparing with reccmp": `pip install third_party/reccmp`
+  (it has a Rust extension, so `cargo` must be installed).
 * Put the original `wf.exe` in `orig/`, or point `WF_ORIG` at it.
 * Library source tarballs (`libogg-1.0`, `libvorbis-1.0`, `zlib-1.1.4`, `libpng-1.2.5`)
   go in `WF_THIRDPARTY` (default `/root/wf/thirdparty`). `config/libs.json` records their SHA-1s.
@@ -71,9 +75,7 @@ to verify the result. Never commit `wf.exe`, `data.bin` or toolchain binaries.
 python3 tools/build_libs.py        # libraries -> build/lib/*.lib (VC7.0)
 python3 tools/libcheck.py          # compare library functions with the exe
 python3 tools/analyze.py           # recursive-descent analysis -> build/analysis.json
-python3 tools/gensyms.py           # (re)generate config/symbols.txt
 python3 tools/shared_comdats.py    # config/comdats.txt
-python3 tools/tusplit.py           # (re)generate config/splits.txt (73 units)
 python3 tools/compare.py           # compile src/, per-function match report
 python3 tools/mkblobs.py           # one object per unit -> build/blobs/ (uses compiled src/)
 python3 tools/iatorder.py && python3 tools/mkblobs.py   # import order (config/imports.txt)
@@ -82,7 +84,13 @@ python3 tools/build_res.py         # res/wf.rc -> build/wf.res with rc.exe (link
 python3 tools/link.py              # link build/wf.exe and run verify
 python3 tools/verify.py [-v]       # SHA-1, header and per-section diffs
 python3 tools/postlink.py          # OPTIONAL: stamped copy build/wf-stamped.exe (see below)
+python3 tools/build_recomp.py      # src/ alone -> build/recomp/wf.exe + wf.pdb, for reccmp
+python3 tools/libsyms.py           # (re)generate config/reccmp-library.csv
 ```
+
+`tools/gensyms.py` and `tools/tusplit.py` made the first versions of `config/symbols.txt` and
+`config/splits.txt`. Both files have been corrected by hand since, and running these again
+overwrites that.
 
 ### Source encoding
 
@@ -103,6 +111,7 @@ mangled with warning C4129.
 | `config/symbols.txt` | Address, name, size and type of every known symbol |
 | `config/libdata.txt` | Library data/functions identified by hand |
 | `config/library-symbols.csv` | The 720 identified library functions |
+| `config/reccmp*.csv` | Names and addresses for reccmp (see "Annotations") |
 | `config/comdats*.txt` | COMDAT constants that the game shares with the libraries |
 | `config/imports.txt` | Import reference order (generated, reproduces the IAT) |
 | `config/imports-discarded.txt` | Imports of discarded game code (placement found by search, names guessed) |
@@ -261,6 +270,67 @@ A unit with `src=` whose object has been built is linked from that object direct
 That only gives a matching layout once the unit's data (vtables, strings, EH tables) also
 matches.
 
+## Comparing with reccmp
+
+[reccmp](https://github.com/isledecomp/reccmp) compares a recompiled exe and its PDB with the
+original, function by function, plus the vtables and global data. `tools/build_recomp.py`
+makes that exe from `src/` alone: every source file is compiled with the game's flags plus
+`/Z7` and linked by LINK 7.10 from `config/link.txt` with `/DEBUG`. No code or data comes from
+the original exe, unlike `build/wf.exe`, whose data still comes from the blobs (see "Linking
+decompiled code"). So this checks what the relink cannot: strings, initializers, vtables
+and jump tables.
+
+The first object in the link has no code. It only lists the library functions and imports that
+the original refers to, in the order of the first blob (so `tools/mkblobs.py` must have run).
+Without it, LINK would leave out library objects that only discarded game code used (libpng's
+writer), and take others from another library or in another order.
+
+```
+python3 tools/build_recomp.py      # also writes reccmp-user.yml and build/recomp/reccmp-build.yml
+cd build/recomp
+reccmp-reccmp --target WF          # functions; --verbose 0x41abc0 for one diff
+reccmp-vtable --target WF
+reccmp-datacmp --target WF
+```
+
+The objects are compiled from the cp932 mirror, so `build_recomp.py` rewrites the file names
+in their debug info to `src/` (padded with `.\` to the same length).
+
+`third_party/reccmp` is a copy of reccmp 540a300 (AGPL-3.0-or-later, see its `COPYING`),
+without the bundled `cvdump.exe`, which is not needed. It has these changes, with tests:
+
+* `binary-encoding` in `reccmp-project.yml`: the exe's strings are Shift-JIS, the sources UTF-8.
+* Functions, vtables and constants that LINK folded into one (`/OPT:ICF`) keep all their
+  names, so an annotation can use any of them.
+* When several files have a static variable or function of the same name (`kName`, `$E2`),
+  the one from the annotated file is used.
+* A pointer one past the end of the same array is equal in both, whatever comes next.
+* A tail call to an import at the end of a function is not taken for an import thunk.
+* A library function or variable without a symbol is named after its library and the checksum
+  that the PDB has for its section, for example `vorbis.lib#f49076d2`.
+* `module` and `parent_function` columns in CSV data sources.
+* `datacmp` recognizes pointers in data without a type, and compares 80-bit floats.
+
+### Annotations
+
+The address comments are reccmp annotations (see reccmp's `docs/annotations.md`):
+
+* `// FUNCTION: WF 0x...` above each definition. Inline functions emitted out of line,
+  compiler-generated destructors (`SYNTHETIC`) and macro-made or ICF-folded functions are
+  annotated by name or decorated symbol at the end of their header.
+* `// VTABLE: WF 0x...` above each class with a vtable, `// GLOBAL: WF 0x...` above each
+  global definition (declarations keep a plain `// 0x...` comment).
+* `config/reccmp.csv` has the one variable without a declaration (a static's guard).
+* `config/reccmp-library.csv` has the functions and data of the libraries (CRT, DirectX,
+  libpng, zlib, libogg, libvorbis). `tools/libsyms.py` generates it: `build/wf.exe` has the
+  original's code and data at the original's addresses, so linking it again with `/DEBUG`
+  gives a PDB with the name and size of everything that comes from a library.
+
+### Results
+
+Everything is 100% the same: all 1500 functions (the game's, the compiler's initializers and
+destructors of globals, and the libraries'), all 82 vtables and all 589 variables.
+
 ## Decompiled code
 
 All 678 game functions match (100% of the 128586 game code bytes; `tools/compare.py`),
@@ -294,10 +364,10 @@ each):
 The names in `src/` are our own: the exe has no symbols. Classes, functions and members are
 named from what the code does. Conventions: classes and functions `CamelCase`,
 members `trailing_` (plain structs without the underscore), constants `kName`, globals
-`g_name`, and each declaration notes its address. A member named `unused_XX_` (XX the
-offset) is one that no code in the exe reads; the code that used it was discarded by
-`/OPT:REF`. Rename a function, class or global together with its decorated name in
-`config/symbols.txt`.
+`g_name`, and each definition has its reccmp annotation (see "Annotations"). A member
+named `unused_XX_` (XX the offset) is one that no code in the exe reads; the code that used
+it was discarded by `/OPT:REF`. Rename a function, class or global together with its
+decorated name in `config/symbols.txt`.
 
 Compiler behaviour that the source depends on:
 
@@ -437,7 +507,7 @@ Compiler behaviour that the source depends on:
   call is an inline member using `this->device_` twice: `HL3D::SetPointFilter()` in
   `DrawResult`/`DrawNameEntry`, where an explicit `d3d->device_->...` pair keeps `d3d` instead.
 * **A block placed after the function's return tail is made by jump threading.**
-  `FnGame::RateGame` keeps its shared `g_rating` tail right after the first case and the
+  `FnGame::RateGame` keeps its shared `g_seq_flags.rating` tail right after the first case and the
   grade-1 case as a lone `mov eax, 1; jmp` block at the very end. That is a `bool titled`
   flag set by the grade 5/6 cases and `int title = titled ? <first word> - 13 : 0;` after
   the chain: VC threads every case's jump through the flag test (the 5/6 cases get their own

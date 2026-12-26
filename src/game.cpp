@@ -2,10 +2,10 @@
 
 #include "actor_system.h"
 
-// 0x41ec90
+// FUNCTION: WF 0x41ec90
 Game::Game() {}
 
-// 0x41eca0
+// FUNCTION: WF 0x41eca0
 void Game::GetDefaultRules(GameRules* rules) {
   rules->mode = 0;
   rules->time_limit = 180;
@@ -13,7 +13,7 @@ void Game::GetDefaultRules(GameRules* rules) {
   rules->extend = GameRules::kExtendNone;
 }
 
-// 0x41ecc0
+// FUNCTION: WF 0x41ecc0
 void Game::Start(const GameRules* rules) {
   rules_ = *rules;
   flags_ = 0;
@@ -38,7 +38,7 @@ void Game::Start(const GameRules* rules) {
   frames_ = 0;
 }
 
-// 0x41ed50
+// FUNCTION: WF 0x41ed50
 void Game::SetLives(short lives, short extend_count) {
   if (lives_ >= 0) {
     lives_ = lives;
@@ -48,7 +48,7 @@ void Game::SetLives(short lives, short extend_count) {
   }
 }
 
-// 0x41ed80
+// FUNCTION: WF 0x41ed80
 void Game::Tick() {
   if (flags_ & kCountUp) {
     if (flags_ & kRunning) {
@@ -79,7 +79,7 @@ void Game::Tick() {
   }
 }
 
-// 0x41ee00
+// FUNCTION: WF 0x41ee00
 void Game::SpawnPlayer() {
   if (rules_.stock != 0) {
     if (lives_ <= 0) {
@@ -96,7 +96,7 @@ void Game::SpawnPlayer() {
   g_player = g_actor_system.Create(-1, 0, 320.0f, 400.0f, 8, 0, 0);
 }
 
-// 0x41ee60
+// FUNCTION: WF 0x41ee60
 void Game::OnPlayerDestroyed() {
   if (flags_ & kTimeBonus) {
     bonus_ -= 20 * 60;
@@ -104,7 +104,7 @@ void Game::OnPlayerDestroyed() {
   g_player = NULL;
 }
 
-// 0x41ee80
+// FUNCTION: WF 0x41ee80
 void Game::OnPartDestroyed() {
   if (rules_.stock != 0 && rules_.extend == GameRules::kExtendParts) {
     if (++extend_count_ == kPartsPerExtend) {
@@ -116,7 +116,7 @@ void Game::OnPartDestroyed() {
   }
 }
 
-// 0x41eec0
+// FUNCTION: WF 0x41eec0
 void Game::OnBossDestroyed() {
   if (flags_ & kTimeBonus) {
     bonus_ += 30 * 60;

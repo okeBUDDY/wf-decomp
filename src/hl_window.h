@@ -9,6 +9,7 @@
 
 struct Application;
 
+// VTABLE: WF 0x452130
 class HLWindow : public System {
  public:
   // Receives mouse events; returns nonzero when the event was handled.

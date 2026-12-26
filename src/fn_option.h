@@ -10,6 +10,7 @@
 class BackgroundGrid;
 class HLSTxt;
 
+// VTABLE: WF 0x453354
 class FnOption : public UserFunc {
  public:
   // The menu items, top to bottom.

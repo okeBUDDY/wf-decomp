@@ -9,6 +9,7 @@
 
 struct Application;
 
+// VTABLE: WF 0x4520d4
 class HLSync : public System {
  public:
   enum Mode {

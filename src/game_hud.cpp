@@ -16,10 +16,18 @@
 #include "path_util.h"
 #include "replay.h"
 
+// A hexagon of radius 2, closed (the last corner is the first).
+// GLOBAL: WF 0x45d0a0
+D3DVECTOR g_hexagon[7] = {
+    {0.0f, -2.0f, 0.0f}, {1.732051f, -1.0f, 0.0f}, {1.732051f, 1.0f, 0.0f},
+    {0.0f, 2.0f, 0.0f},  {-1.732051f, 1.0f, 0.0f}, {-1.732051f, -1.0f, 0.0f},
+    {0.0f, -2.0f, 0.0f},
+};
+
 // The color of the status texts.
 static const D3DCOLOR kTextColor = 0xc8ffc800;
 
-// 0x41eef0
+// FUNCTION: WF 0x41eef0
 void GameHud::SetMode(int mode) {
   switch (mode_) {
     case kModeWarning:
@@ -49,7 +57,7 @@ void GameHud::SetMode(int mode) {
   mode_flags_ = 0;
 }
 
-// 0x41ef80
+// FUNCTION: WF 0x41ef80
 int GameHud::IsProtected() {
   if (next_mode_ != kModeNone) {
     SetMode(next_mode_);
@@ -82,7 +90,7 @@ int GameHud::IsProtected() {
   return 1;
 }
 
-// 0x41f010
+// FUNCTION: WF 0x41f010
 GameHud::GameHud() {
   texts_[0] = NULL;
   texts_[1] = texts_[2] = NULL;
@@ -93,7 +101,7 @@ GameHud::GameHud() {
   enabled_ = 1;
 }
 
-// 0x41f280
+// FUNCTION: WF 0x41f280
 void GameHud::Finalize() {
   switch (mode_) {
     case kModeWarning:
@@ -145,7 +153,7 @@ void GameHud::Finalize() {
   flags_ = 0;
 }
 
-// 0x41f560
+// FUNCTION: WF 0x41f560
 int GameHud::Lerp(float* out, float from, float to, int frames, int time) {
   if (time >= frames) {
     *out = to;
@@ -155,7 +163,7 @@ int GameHud::Lerp(float* out, float from, float to, int frames, int time) {
   return 0;
 }
 
-// 0x41f060
+// FUNCTION: WF 0x41f060
 int GameHud::Initialize() {
   flags_ = 0xff0000;
   next_mode_ = kModeNone;
@@ -207,7 +215,7 @@ error:
   return 0;
 }
 
-// 0x41f340
+// FUNCTION: WF 0x41f340
 void GameHud::Run() {
   g_application.d3d->SetAlphaBlend(D3DBLEND_INVSRCALPHA);
   switch (mode_) {

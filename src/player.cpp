@@ -39,15 +39,32 @@ struct PlayerRecord {
   short spread;
 };
 
-extern AnmData g_flame_anim;            // 0x45d4a4
-extern EffectDesc g_muzzle_effect;      // 0x45d4ac
-extern int g_weapon_sounds[2];          // 0x45d4e0, indices of the sounds
-extern FloatRect g_player_bounds;       // 0x45d4e8
-extern short g_direction_angles[0x10];  // 0x45d4f8, by direction keys
+// The script of the muzzle flash: pattern, frames; -2 loops, -1 ends.
+// GLOBAL: WF 0x45d48c
+static short g_flame_script[] = {8, 2, 9, 2, 8, 1, 9, 1, -2, 0, -1, 0};
+// GLOBAL: WF 0x45d4a4
+AnmData g_flame_anim = {g_pats.add, g_flame_script};
+// GLOBAL: WF 0x45d4ac
+EffectDesc g_muzzle_effect = {
+    NULL,         0x10, 0,     0.5f, 0.5f, -0.03f,
+    6.0f,         3.0f, -0.2f, 312,  712,  {255, 255, 255, 255},
+    {0, 0, 0, 0},
+};
+// The indices of the sounds.
+// GLOBAL: WF 0x45d4e0
+int g_weapon_sounds[2] = {13, 14};
+// GLOBAL: WF 0x45d4e8
+FloatRect g_player_bounds = {16.0f, 32.0f, 624.0f, 448.0f};
+// By direction keys (bit 0 up, 1 down, 2 left, 3 right); -1: none.
+// GLOBAL: WF 0x45d4f8
+short g_direction_angles[0x10] = {
+    -1, 0, 512, -1, 768, 896, 640, -1, 256, 128, 384, -1, -1, -1, -1, -1,
+};
 
 // The player's weapon (PlayerControl::Weapons), kept from one life to the next.
 // File-static: VC knows that stores through pointers leave it alone.
-static int g_player_weapon;  // 0x4690ec
+// GLOBAL: WF 0x4690ec
+static int g_player_weapon;
 
 __forceinline void PlayerControl::SelectWeapon(Actor* actor, int weapon,
                                                float x, float y) {
@@ -72,10 +89,13 @@ __forceinline void PlayerControl::SelectWeapon(Actor* actor, int weapon,
   }
 }
 
-// 0x412f90
+// FUNCTION: WF 0x412f90
 void PlayerControl::ResetWeapon() { g_player_weapon = kShot; }
 
-// 0x412fe0
+// GLOBAL: WF 0x4690b8
+ActorDesc PlayerControl::shot_;
+
+// FUNCTION: WF 0x412fe0
 int PlayerControl::Initialize() {
   memset(&shot_, 0, sizeof(shot_));
   shot_.color = 0xffffffff;
@@ -92,7 +112,7 @@ int PlayerControl::Initialize() {
   return 1;
 }
 
-// 0x413070
+// FUNCTION: WF 0x413070
 int PlayerControl::Save(Actor* actor, File* file) {
   PlayerRecord record;
   record.x = actor->transform->m[2][0];
@@ -105,7 +125,7 @@ int PlayerControl::Save(Actor* actor, File* file) {
   return file->WriteExact(&record, sizeof(record));
 }
 
-// 0x4130f0
+// FUNCTION: WF 0x4130f0
 void PlayerControl::OnEvent(Actor* actor, int event, int value) {
   switch (event) {
     case kEventInvincible: {
@@ -125,7 +145,7 @@ void PlayerControl::OnEvent(Actor* actor, int event, int value) {
   }
 }
 
-// 0x413130
+// FUNCTION: WF 0x413130
 void PlayerControl::Fire(Actor* actor) {
   PlayerWork* work = reinterpret_cast<PlayerWork*>(actor->work);
   short angle = 0;
@@ -191,7 +211,7 @@ void PlayerControl::Fire(Actor* actor) {
   }
 }
 
-// 0x413440
+// FUNCTION: WF 0x413440
 int PlayerControl::Load(Actor* actor, File* file) {
   PlayerRecord record;
   if (!file->ReadExact(&record, sizeof(record))) {
@@ -208,7 +228,7 @@ int PlayerControl::Load(Actor* actor, File* file) {
   return 1;
 }
 
-// 0x413550
+// FUNCTION: WF 0x413550
 int PlayerControl::OnCreate(Actor* actor, void* param) {
   PlayerWork* work = reinterpret_cast<PlayerWork*>(actor->work);
   actor->hit_points = 1;
@@ -254,7 +274,7 @@ int PlayerControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x4136f0
+// FUNCTION: WF 0x4136f0
 int PlayerControl::OnMove(Actor* actor) {
   PlayerWork* work = reinterpret_cast<PlayerWork*>(actor->work);
   int pressed = g_fn_game.pressed();

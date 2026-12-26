@@ -123,6 +123,7 @@ inline void MultiplyTransform(Transform* out, const Transform* a,
 
 class HLCamera;
 
+// VTABLE: WF 0x451568
 class HL3D : public System {
  public:
   // flags_: the low word holds HLSurface::texture_caps_.
@@ -330,5 +331,20 @@ inline void HL3D::DrawPoints(D3DPRIMITIVETYPE type, const Transform* transform,
                          count, 0);
   vertex_count_ += count;
 }
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x4023d0
+// ?MultiplyTransform@@YAXPAUTransform@@PBU1@1@Z
+
+// FUNCTION: WF 0x402a20
+// ?Clear@HL3D@@QAEXXZ
+
+// FUNCTION: WF 0x415040
+// ?DrawPoints@HL3D@@QAEXW4_D3DPRIMITIVETYPE@@PBUTransform@@PBU_D3DVECTOR@@KH@Z
+
+// FUNCTION: WF 0x41c8e0
+// ?DrawTexels@HL3D@@QAEXW4_D3DPRIMITIVETYPE@@PBUTransform@@PBU_D3DVECTOR@@PBUtagPOINTS@@KH@Z
 
 #endif  // WF_HL_3D_H_

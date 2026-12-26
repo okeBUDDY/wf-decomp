@@ -27,7 +27,7 @@
 #include "sounds.h"
 #include "sprite.h"
 
-// 0x41be00
+// FUNCTION: WF 0x41be00
 FnGame::FnGame() {
   name_ = "fnGame";
   background_ = NULL;
@@ -35,7 +35,7 @@ FnGame::FnGame() {
   mode_ = kModeRecord;
 }
 
-// 0x41be30
+// FUNCTION: WF 0x41be30
 void FnGame::SetMode(int mode, const char* path) {
   mode_ = mode;
   switch (mode) {
@@ -49,28 +49,28 @@ void FnGame::SetMode(int mode, const char* path) {
   }
 }
 
-// 0x41be80
+// FUNCTION: WF 0x41be80
 void FnGame::SetState(short state) {
   state_ = state;
   state_time_ = 0;
 }
 
-// 0x41bea0
+// FUNCTION: WF 0x41bea0
 void FnGame::Draw() { g_actor_system.DrawAll(); }
 
-// 0x41beb0
+// FUNCTION: WF 0x41beb0
 void Sprite::FadeIn(short frames) {
   SetColor(0, 0, 0, 0xff);
   FadeTo(frames, 0, 0, 0, 0);
 }
 
-// 0x41bf00
+// FUNCTION: WF 0x41bf00
 void Sprite::FadeOut(short frames) {
   SetColor(0, 0, 0, 0);
   FadeTo(frames, 0, 0, 0, 0xff);
 }
 
-// 0x41c140
+// FUNCTION: WF 0x41c140
 void FnGame::Exit(int fade, int wait) {
   if (exit_frames_ == 0) {
     exit_frames_ = fade + wait;
@@ -79,14 +79,14 @@ void FnGame::Exit(int fade, int wait) {
   }
 }
 
-// 0x41c170
+// FUNCTION: WF 0x41c170
 void FnGame::SetSeqFlags() {
   ClearSeqFlags();
-  g_seq_flags[0] = 1;
-  g_seq_flags[4] = static_cast<unsigned char>(bgm_mode_);
+  g_seq_flags.flags[0] = 1;
+  g_seq_flags.flags[4] = static_cast<unsigned char>(bgm_mode_);
 }
 
-// 0x41c190
+// FUNCTION: WF 0x41c190
 void FnGame::Move() {
   if (flags_ & kFlagPlayback) {
     unsigned short pressed = g_application.input->pad(0)->pressed();
@@ -244,15 +244,15 @@ void FnGame::Move() {
     if (seconds > 127) {
       seconds = 127;
     }
-    g_seq_flags[3] = static_cast<unsigned char>(seconds);
+    g_seq_flags.flags[3] = static_cast<unsigned char>(seconds);
   }
   g_actor_system.MoveAll();
 }
 
-// 0x41bf50
 // TaskList::Add is called directly here, not through AddBack(): the inline
 // wrapper's parameter copy shifts VC's register rotation, and the input
 // pointer at the end then lands in eax instead of ecx.
+// FUNCTION: WF 0x41bf50
 int FnGame::Initialize() {
   g_global.ClearStage();
   g_global.ResetGame();
@@ -301,7 +301,7 @@ int FnGame::Initialize() {
   return 1;
 }
 
-// 0x41c0e0
+// FUNCTION: WF 0x41c0e0
 void FnGame::Finalize() {
   g_replay.Close();
   g_application.input->set_time_stop_mask(0);
@@ -331,6 +331,7 @@ struct OptionItem {
 };
 
 // The menu (the formatted widths are set as the values change).
+// GLOBAL: WF 0x45da50
 static OptionItem kOptionItems[FnOption::kItems] = {
     {kKindChoice, 2, 0, 64, 72, "BOSS NAME       : JAPANESE ENGLISH "},
     {kKindChoice, 10, 32, 8, 8, "BGM VOLUME      : MIN ---------- MAX"},
@@ -350,33 +351,38 @@ static OptionItem kOptionItems[FnOption::kItems] = {
     {kKindChoice, 2, 0, 56, 72, "GAME PAUSE      : DISABLE  ENABLE"},
     {kKindButton, 0, 25, 0, 7, "PAUSE BUTTON    : BUTTON   "},
     {kKindAction, 0, 0, 0, 0, "EXIT"},
-};  // 0x45da50
+};
 
 // The bar under the menu title, and its texels in font2.png.
+// GLOBAL: WF 0x45db70
 static D3DVECTOR kTitleBar[4] = {
-    {0, -8, 0}, {768, -8, 0}, {0, 8, 0}, {768, 8, 0}};  // 0x45db70
-static POINTS kTitleBarTexels[4] = {
-    {0, 16}, {768, 16}, {0, 32}, {768, 32}};  // 0x45dba0
+    {0, -8, 0}, {768, -8, 0}, {0, 8, 0}, {768, 8, 0}};
+// GLOBAL: WF 0x45dba0
+static POINTS kTitleBarTexels[4] = {{0, 16}, {768, 16}, {0, 32}, {768, 32}};
 
+// GLOBAL: WF 0x45d9b0
 int FnOption::presets_[][kRules] = {
     {5, 0, 0, 0},  // NORMAL
     {0, 0, 3, 2},  // 3 SHIPS
     {0, 0, 1, 0},  // SUDDEN DEATH
     {7, 1, 0, 0},  // 5 MINUTES ATTACK
     {5, 0, 0, 0},  // CUSTOM
-};  // 0x45d9b0
+};
 
 // Seconds of each START TIME, 0: none.
-static int kStartTimes[] = {0,   10,  30,  60,  120,
-                            180, 240, 300, 600, 999};  // 0x45da00
+// GLOBAL: WF 0x45da00
+static int kStartTimes[] = {0, 10, 30, 60, 120, 180, 240, 300, 600, 999};
+// GLOBAL: WF 0x45da28
 static const char* kModeNames[] = {"NORMAL", "3 SHIPS", "SUDDEN DEATH",
-                                   "5 MINUTES ATTACK", "CUSTOM"};  // 0x45da28
-static const char* kTimerModeNames[] = {"NORMAL",
-                                        "COUNT DOWN ONLY"};  // 0x45da3c
+                                   "5 MINUTES ATTACK", "CUSTOM"};
+// GLOBAL: WF 0x45da3c
+static const char* kTimerModeNames[] = {"NORMAL", "COUNT DOWN ONLY"};
+// GLOBAL: WF 0x45da44
 static const char* kExtendNames[] = {"NO EXTEND", "BY STAGE CLEAR",
-                                     "BY 100 PARTS"};  // 0x45da44
+                                     "BY 100 PARTS"};
 
 // The volume of each step of the volume items.
+// GLOBAL: WF 0x453368
 static const float kVolumeStep = 1.0f / 9;
 
 inline void HLSTxt::BindTexture() {
@@ -398,19 +404,19 @@ static __forceinline void PlayEffect(int id) {
   g_application.sound->channel(id)->Assign(&g_sounds[id], 0, 1.0f);
 }
 
-// 0x41c6a0
+// FUNCTION: WF 0x41c6a0
 void cGlobal::SetEffectVolume(float volume) {
   effect_volume = volume;
   g_application.sound->SetGroupVolume(volume, 0);
 }
 
-// 0x41c6c0
+// FUNCTION: WF 0x41c6c0
 void cGlobal::SetMusicVolume(float volume) {
   music_volume = volume;
   g_application.sound->SetGroupVolume(volume, 1);
 }
 
-// 0x41c6e0
+// FUNCTION: WF 0x41c6e0
 FnOption::FnOption() {
   name_ = "fnOption";
   for (int i = 0; i < kItems; ++i) {
@@ -420,7 +426,7 @@ FnOption::FnOption() {
   background_ = NULL;
 }
 
-// 0x41c730
+// FUNCTION: WF 0x41c730
 void FnOption::Apply() {
   g_global.music_volume = values_[kBgmVolume] * kVolumeStep;
   g_application.sound->SetGroupVolume(g_global.music_volume, 1);
@@ -476,7 +482,7 @@ void FnOption::Apply() {
   g_score_table.ClearRank();
 }
 
-// 0x41c8a0
+// FUNCTION: WF 0x41c8a0
 void FnOption::SetPreset(int preset) {
   const int* rules = presets_[preset];
   int custom = preset == kCustomPreset;
@@ -486,10 +492,10 @@ void FnOption::SetPreset(int preset) {
   }
 }
 
-// 0x41ca50
+// FUNCTION: WF 0x41ca50
 void HLSTxt::SetText(const char* text) { strcpy(text_, text); }
 
-// 0x41caf0
+// FUNCTION: WF 0x41caf0
 void FnOption::LoadSettings() {
   LANGID language = GetUserDefaultLangID();
   Profile& profile = g_application.profile;
@@ -524,7 +530,7 @@ void FnOption::LoadSettings() {
   Apply();
 }
 
-// 0x41cfc0
+// FUNCTION: WF 0x41cfc0
 void FnOption::SaveSettings() {
   Profile& profile = g_application.profile;
   profile.SetSection("Option");
@@ -544,14 +550,14 @@ void FnOption::SaveSettings() {
   profile.WriteBool("ViewDialog", values_[kDialog]);
 }
 
-// 0x41d340
+// FUNCTION: WF 0x41d340
 inline void FnOption::UpdateButtonText(int item) {
   char name[4];
   g_application.input->pad(0)->GetName(values_[item], name);
   strncpy(items_[item]->text() + kOptionItems[item].column, name, 2);
 }
 
-// 0x41d390
+// FUNCTION: WF 0x41d390
 void FnOption::UpdateChoiceText(int item) {
   char text[32];
   int value = values_[item];
@@ -596,7 +602,7 @@ void FnOption::UpdateChoiceText(int item) {
   kOptionItems[item].width = static_cast<short>(strlen(name) * 8);
 }
 
-// 0x41d4d0
+// FUNCTION: WF 0x41d4d0
 void FnOption::Move() {
   blink_ -= 4;
   if (blink_ <= 0) {
@@ -717,7 +723,7 @@ void FnOption::Move() {
   }
 }
 
-// 0x41d880
+// FUNCTION: WF 0x41d880
 void FnOption::Draw() {
   g_application.d3d->ClearTexture();
   Transform transform;
@@ -770,7 +776,7 @@ void FnOption::Draw() {
                                 kTitleBarTexels, 0xc800ff80, 4);
 }
 
-// 0x41dc60
+// FUNCTION: WF 0x41dc60
 int FnOption::Initialize() {
   g_global.ClearStage();
   BackgroundGrid* background = new BackgroundGrid;
@@ -803,7 +809,7 @@ int FnOption::Initialize() {
   return 1;
 }
 
-// 0x41ded0
+// FUNCTION: WF 0x41ded0
 void FnOption::Finalize() {
   Apply();
   SaveSettings();

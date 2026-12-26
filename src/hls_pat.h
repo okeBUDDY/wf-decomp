@@ -15,6 +15,7 @@
 class HLSPatSys;
 
 // vtable 0x451ec8.
+// VTABLE: WF 0x451ec8
 class HLSPat : public HLSObject {
  public:
   HLSPat() {
@@ -64,6 +65,7 @@ class HLSPat : public HLSObject {
 };
 
 // vtable 0x451ed8.
+// VTABLE: WF 0x451ed8
 class HLSPatSys : public System {
  public:
   HLSPatSys();                               // 0x40a0e0
@@ -85,6 +87,7 @@ class HLSPatSys : public System {
 };
 
 // vtable 0x4514b4.
+// VTABLE: WF 0x4514b4
 class HLSPatFile : public Object {
  public:
   HLSPatFile();  // 0x40a000
@@ -112,5 +115,23 @@ class HLSPatFile : public Object {
 };
 
 extern HLSPatSys g_pat_sys;  // 0x4674a0
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x401ae0
+// ??1HLSPatFile@@UAE@XZ
+
+// SYNTHETIC: WF 0x401b10
+// HLSPatFile::`scalar deleting destructor'
+
+// FUNCTION: WF 0x409c10
+// ??0HLSPat@@QAE@XZ
+
+// FUNCTION: WF 0x40a2b0
+// ??1HLSPat@@UAE@XZ
+
+// SYNTHETIC: WF 0x40a970
+// HLSPat::`vector deleting destructor'
 
 #endif  // WF_HLS_PAT_H_

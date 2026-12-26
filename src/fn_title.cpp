@@ -21,14 +21,17 @@
 #include "sounds.h"
 #include "sprite.h"
 
-// 0x41df30
+// GLOBAL: WF 0x469278
+Task* g_title_background;
+
+// FUNCTION: WF 0x41df30
 FnTitle::FnTitle() {
   name_ = "fnTitle";
   texts_[0] = texts_[1] = texts_[2] = NULL;
   menu_ = 0;
 }
 
-// 0x41df70
+// FUNCTION: WF 0x41df70
 void FnTitle::Finalize() {
   g_actor_system.DestroyAll();
   if (texts_[0] != NULL) {
@@ -47,15 +50,16 @@ void FnTitle::Finalize() {
   g_title_background = NULL;
 }
 
-char kTitle[] = "WARNING   FOREVER";  // 0x45dbbc
-const char* kMenuItems[] = {"GAME_START", "  REPLAY", "  OPTION",
-                            "   EXIT"};  // 0x45dbd0
+// GLOBAL: WF 0x45dbbc
+char kTitle[] = "WARNING   FOREVER";
+// GLOBAL: WF 0x45dbd0
+const char* kMenuItems[] = {"GAME_START", "  REPLAY", "  OPTION", "   EXIT"};
 // The arrows above and below the menu item.
-D3DVECTOR kMenuCursor[8] = {{0, -24, 0}, {-8, -16, 0}, {0, -24, 0},
-                            {8, -16, 0}, {0, 24, 0},   {-8, 16, 0},
-                            {0, 24, 0},  {8, 16, 0}};  // 0x45dbe8
+// GLOBAL: WF 0x45dbe8
+D3DVECTOR kMenuCursor[8] = {{0, -24, 0}, {-8, -16, 0}, {0, -24, 0}, {8, -16, 0},
+                            {0, 24, 0},  {-8, 16, 0},  {0, 24, 0},  {8, 16, 0}};
 
-// 0x41e050
+// FUNCTION: WF 0x41e050
 int FnTitle::Initialize() {
   g_global.ClearStage();
   BackgroundGrid* background = new BackgroundGrid;
@@ -129,7 +133,7 @@ int FnTitle::Initialize() {
   return 1;
 }
 
-// 0x41eae0
+// FUNCTION: WF 0x41eae0
 void FnTitle::Draw() {
   if (hex_scale_ > 0) {
     Transform transform;
@@ -174,7 +178,7 @@ void FnTitle::Draw() {
   g_actor_system.DrawAll();
 }
 
-// 0x41e300
+// FUNCTION: WF 0x41e300
 void FnTitle::Move() {
   ++step_time_;
   unsigned short step = step_;

@@ -13,6 +13,7 @@
 
 class HLSTxt;
 
+// VTABLE: WF 0x453494
 class GameHud : public Task {
  public:
   enum Mode {

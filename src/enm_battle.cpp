@@ -10,7 +10,7 @@
 #include "enm_param.h"
 #include "hl_3d.h"
 
-// 0x417170
+// FUNCTION: WF 0x417170
 Actor* CEnmParam::StartBattle(Actor* player) {
   record_count_ = 0;
   EnmSlot* slot = slots_;
@@ -66,7 +66,7 @@ Actor* CEnmParam::StartBattle(Actor* player) {
   return boss;
 }
 
-// 0x4178f0
+// FUNCTION: WF 0x4178f0
 void CEnmParam::RunBattle(Actor* player, Actor* boss) {
   if (boss == NULL) {
     return;

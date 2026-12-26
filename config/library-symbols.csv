@@ -470,14 +470,14 @@ address,name,library,object,section_address,section_size,static
 0x0043e1c0,___crtMessageBoxA,libcmt,crtmbox.obj,0x0043e1c0,249,0
 0x0043e2b9,___strgtold12,libcmt,strgtold.obj,0x0043e2b9,1076,0
 0x0043e6ed,___wctomb_mt,libcmt,wctomb.obj,0x0043e6ed,96,0
-0x0043e74d,__isctype,libcmt,isctype.obj,0x0043e74d,39,0
+0x0043e74d,_wctomb,libcmt,wctomb.obj,0x0043e74d,39,0
 0x0043e780,__aulldvrm,libcmt,ulldvrm.obj,0x0043e780,149,0
 0x0043e815,___ansicp,libcmt,convrtcp.obj,0x0043e815,67,0
 0x0043e858,___convertcp,libcmt,convrtcp.obj,0x0043e858,457,0
 0x0043ea21,__resetstkoflw,libcmt,resetstk.obj,0x0043ea21,227,0
 0x0043eb04,__ungetc_lk,libcmt,ungetc.obj,0x0043eb04,108,0
 0x0043eb70,___mbtowc_mt,libcmt,mbtowc.obj,0x0043eb70,192,0
-0x0043ec30,_mbstowcs,libcmt,mbstowcs.obj,0x0043ec30,43,0
+0x0043ec30,_mbtowc,libcmt,mbtowc.obj,0x0043ec30,43,0
 0x0043ec5b,<.text>,libcmt,ismbbyte.obj,0x0043ec5b,51,1
 0x0043ec8e,__ismbblead,libcmt,ismbbyte.obj,0x0043ec8e,17,0
 0x0043ecb0,_fdiv_main_routine,libcmt,adj_fdiv.obj,0x0043ecb0,3467,0

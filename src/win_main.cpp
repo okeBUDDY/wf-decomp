@@ -17,18 +17,24 @@
 
 namespace {
 
+// GLOBAL: WF 0x451504
 const char kTitle[] = "WARNING FOREVER v1.07";
+// GLOBAL: WF 0x45151c
 const char kName[] = "wf";
 const int kIcon = 103;  // IDI_WF (res/resource.h)
 
 }  // namespace
 
-Application g_application;   // 0x467328
-HLSPatSys g_pat_sys;         // 0x4674a0
-HLSAnmSys g_anm_sys;         // 0x4674b4
-ActorSystem g_actor_system;  // 0x4674c8
+// GLOBAL: WF 0x467328
+Application g_application;
+// GLOBAL: WF 0x4674a0
+HLSPatSys g_pat_sys;
+// GLOBAL: WF 0x4674b4
+HLSAnmSys g_anm_sys;
+// GLOBAL: WF 0x4674c8
+ActorSystem g_actor_system;
 
-// 0x401fc0
+// FUNCTION: WF 0x401fc0
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
                    int show) {
   g_application.instance = instance;
@@ -74,3 +80,29 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR command_line,
   g_application.user_func->Finish(&g_fn_title);
   return g_application.Run();
 }
+
+// The compiler's initializers and atexit destructors of the globals above.
+
+// SYNTHETIC: WF 0x450510
+// $E1
+
+// SYNTHETIC: WF 0x450530
+// $E4
+
+// SYNTHETIC: WF 0x450550
+// $E7
+
+// SYNTHETIC: WF 0x450570
+// $E10
+
+// SYNTHETIC: WF 0x450800
+// $E5
+
+// SYNTHETIC: WF 0x450810
+// $E8
+
+// SYNTHETIC: WF 0x450820
+// $E11
+
+// SYNTHETIC: WF 0x450890
+// $E2

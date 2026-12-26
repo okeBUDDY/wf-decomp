@@ -8,6 +8,7 @@
 class BackgroundGrid;
 class GameHud;
 
+// VTABLE: WF 0x4530a8
 class FnGame : public UserFunc {
  public:
   // The player's buttons in keys_ and pressed_.
@@ -42,7 +43,7 @@ class FnGame : public UserFunc {
   void Exit(int fade, int wait);  // 0x41c140
   // Tells the music the game started (g_seq_flags).
   void SetSeqFlags();  // 0x41c170
-  // Rates the game that just ended (g_rating).
+  // Rates the game that just ended (g_seq_flags.rating).
   void RateGame();  // 0x418b60
 
   // How the music goes from stage to stage (the BGM MODE option).

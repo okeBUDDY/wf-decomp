@@ -22,6 +22,7 @@ class SoundSystem;
 inline float GetTime() { return timeGetTime() * 0.001f; }
 
 // One playing sound (vtable 0x451de4).
+// VTABLE: WF 0x451de4
 class Channel {
  public:
   enum Flags {
@@ -35,7 +36,7 @@ class Channel {
     kStartPending = 0x10000000,  // stream waits for its first fill
   };
 
-  // 0x408ef0
+  // FUNCTION: WF 0x408ef0
   Channel() {
     sound_ = NULL;
     buffer_ = NULL;
@@ -46,7 +47,7 @@ class Channel {
   // 0x4094c0, vector deleting dtor 0x409780
   virtual ~Channel() { Stop(); }
 
-  // 0x4093e0
+  // FUNCTION: WF 0x4093e0
   void Stop() {
     if (system_ != NULL) {
       Lock();
@@ -102,6 +103,7 @@ class Channel {
 };
 
 // Mixes the channels every few milliseconds (vtable 0x451ddc).
+// VTABLE: WF 0x451ddc
 class SoundThread : public Thread {
  public:
   SoundThread() : system_(NULL) {}
@@ -111,6 +113,7 @@ class SoundThread : public Thread {
   float time_;           // 0x18, seconds
 };
 
+// VTABLE: WF 0x451dec
 class SoundSystem : public System {
  public:
   Channel* channel(int index) { return &channels_[index]; }
@@ -167,5 +170,23 @@ class SoundSystem : public System {
 
 inline void Channel::Lock() { EnterCriticalSection(&system_->lock_); }
 inline void Channel::Unlock() { LeaveCriticalSection(&system_->lock_); }
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x408ed0
+// SoundThread::`scalar deleting destructor'
+
+// SYNTHETIC: WF 0x408ff0
+// SoundSystem::`scalar deleting destructor'
+
+// FUNCTION: WF 0x409010
+// ??1SoundSystem@@UAE@XZ
+
+// FUNCTION: WF 0x4094c0
+// ??1Channel@@UAE@XZ
+
+// SYNTHETIC: WF 0x409780
+// Channel::`vector deleting destructor'
 
 #endif  // WF_SND_SYS_H_

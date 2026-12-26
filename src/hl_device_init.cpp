@@ -6,7 +6,7 @@
 #include "hl_input.h"
 #include "snd_sys.h"
 
-// 0x404f90
+// FUNCTION: WF 0x404f90
 int HLDevice::Initialize(Application* app) {
   app_ = app;
   if (app->graphics_flags & AppSettings::kInput) {

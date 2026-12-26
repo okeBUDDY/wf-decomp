@@ -17,6 +17,7 @@ class HLSurface;
 struct Transform;
 
 // vtable 0x451ca4.
+// VTABLE: WF 0x451ca4
 class HLSObject {
  public:
   HLSObject() { texture_ = NULL; }
@@ -40,6 +41,7 @@ struct AnmData {
 };
 
 // vtable 0x451cb4.
+// VTABLE: WF 0x451cb4
 class HLSAnm : public HLSObject {
  public:
   enum { kJump = -2, kEnd = -1 };
@@ -70,6 +72,7 @@ class HLSAnm : public HLSObject {
   short loop_;         // 0x16, jumps left, -1: forever
 };
 
+// VTABLE: WF 0x451cc4
 class HLSAnmSys : public System {
  public:
   HLSAnmSys();                               // 0x4074f0
@@ -90,5 +93,23 @@ class HLSAnmSys : public System {
 };
 
 extern HLSAnmSys g_anm_sys;  // 0x4674b4
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x407360
+// ?Hit@HLSObject@@UAEXPAVHLSHitImage@@HHK@Z
+
+// SYNTHETIC: WF 0x407370
+// HLSObject::`scalar deleting destructor'
+
+// FUNCTION: WF 0x407390
+// ??0HLSAnm@@QAE@XZ
+
+// SYNTHETIC: WF 0x4075f0
+// HLSAnm::`vector deleting destructor'
+
+// FUNCTION: WF 0x407a60
+// ??1HLSObject@@UAE@XZ
 
 #endif  // WF_HLS_ANM_H_

@@ -7,6 +7,7 @@
 
 class Actor;
 
+// VTABLE: WF 0x4514a4
 class Game {
  public:
   enum Flags {
@@ -61,5 +62,11 @@ extern Game g_game;      // 0x4675fc
 extern Actor* g_player;  // 0x467324
 // The boss actor (control 20) while one is alive.
 extern Actor* g_boss;  // 0x467320
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x401a10
+// Game::`scalar deleting destructor'
 
 #endif  // WF_GAME_H_

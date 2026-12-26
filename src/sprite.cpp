@@ -6,7 +6,7 @@
 #include "application.h"
 #include "hl_3d.h"
 
-// 0x41baa0
+// FUNCTION: WF 0x41baa0
 int Sprite::Initialize() {
   if (app_ == NULL) {
     return 0;
@@ -27,7 +27,7 @@ int Sprite::Initialize() {
   return 1;
 }
 
-// 0x41bb60
+// FUNCTION: WF 0x41bb60
 int Sprite::IsProtected() {
   if (fade_frames_ != 0) {
     ++fade_time_;
@@ -53,7 +53,7 @@ int Sprite::IsProtected() {
   return 1;
 }
 
-// 0x41bca0
+// FUNCTION: WF 0x41bca0
 void Sprite::FadeTo(short frames, int r, int g, int b, int a) {
   from_red_ = red_;
   fade_time_ = 0;
@@ -67,13 +67,13 @@ void Sprite::FadeTo(short frames, int r, int g, int b, int a) {
   fade_frames_ = frames;
 }
 
-// 0x41bd30
+// FUNCTION: WF 0x41bd30
 Sprite::Sprite() {
   enabled_ = 1;
   app_ = NULL;
 }
 
-// 0x41bd60
+// FUNCTION: WF 0x41bd60
 void Sprite::Run() {
   if (alpha_ != 0) {
     app_->d3d->ClearTexture();

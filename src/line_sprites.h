@@ -5,6 +5,7 @@
 #include "hls_anm.h"
 
 // The ring of a shockwave: an untextured triangle (vtable 0x4527d0).
+// VTABLE: WF 0x4527d0
 class ShockwaveSprite : public HLSObject {
  public:
   ShockwaveSprite() {}  // 0x410530
@@ -17,6 +18,7 @@ extern ShockwaveSprite g_shockwave;  // 0x46904c
 
 // The player's laser (weapon 1): a fan from the ship toward its tip, which
 // trails behind the ship while the fire button is up (vtable 0x452860).
+// VTABLE: WF 0x452860
 class LaserSprite : public HLSObject {
  public:
   enum { kMaxLength = 140 };
@@ -51,5 +53,11 @@ class LaserSprite : public HLSObject {
 };
 
 extern LaserSprite g_laser;  // 0x4690f0
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x410530
+// ??0ShockwaveSprite@@QAE@XZ
 
 #endif  // WF_LINE_SPRITES_H_

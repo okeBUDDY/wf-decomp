@@ -20,14 +20,16 @@ const int kSeqVersion = 100;
 
 }  // namespace
 
-// 0x40ea20
-void ClearSeqFlags() { memset(g_seq_flags, 0, sizeof(g_seq_flags)); }
+// FUNCTION: WF 0x40ea20
+void ClearSeqFlags() {
+  memset(g_seq_flags.flags, 0, sizeof(g_seq_flags.flags));
+}
 
-// 0x40ea60
+// FUNCTION: WF 0x40ea60
 CSndFileSEQ::CSndFileSEQ()
     : commands_(NULL), names_(NULL), path_(NULL), piece_(NULL) {}
 
-// 0x40ea90
+// FUNCTION: WF 0x40ea90
 void CSndFileSEQ::Close() {
   ClosePiece();
   if (commands_ != NULL) {
@@ -49,7 +51,7 @@ void CSndFileSEQ::Close() {
   }
 }
 
-// 0x40eb10
+// FUNCTION: WF 0x40eb10
 CSndFile* CSndFileSEQ::OpenPiece(const char* name, WAVEFORMATEX* format) {
   if (name == NULL) {
     return NULL;
@@ -93,7 +95,7 @@ failed:
   return NULL;
 }
 
-// 0x40ec40
+// FUNCTION: WF 0x40ec40
 const char* CSndFileSEQ::Next() {
   if (piece_loops_ != 0) {
     const Command* command = &commands_[pc_];
@@ -192,7 +194,7 @@ const char* CSndFileSEQ::Next() {
   return NULL;
 }
 
-// 0x40f010
+// FUNCTION: WF 0x40f010
 void CSndFileSEQ::Seek(int position) {
   pc_ = 0;
   piece_loops_ = 0;
@@ -212,7 +214,7 @@ void CSndFileSEQ::Seek(int position) {
   }
 }
 
-// 0x40f0c0
+// FUNCTION: WF 0x40f0c0
 int CSndFileSEQ::Read(void* buffer, int size) {
   if (piece_ == NULL) {
     return 0;
@@ -235,7 +237,7 @@ int CSndFileSEQ::Read(void* buffer, int size) {
   return size - left;
 }
 
-// 0x40f1b0
+// FUNCTION: WF 0x40f1b0
 int CSndFileSEQ::Open(const char* path, WAVEFORMATEX* format, int from_disk) {
   int version;
   SeqHeader header;

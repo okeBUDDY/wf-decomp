@@ -12,6 +12,7 @@
 
 #include "file.h"
 
+// VTABLE: WF 0x45220c
 class CSndFile {
  public:
   CSndFile() : file_(NULL), size_(0) {}
@@ -20,7 +21,7 @@ class CSndFile {
   virtual const char* GetName() = 0;
   // Opens `path` (from data.bin unless `from_disk`) and fills `format`.
   virtual int Open(const char* path, WAVEFORMATEX* format, int from_disk) = 0;
-  // 0x40e050
+  // FUNCTION: WF 0x40e050
   virtual void Close() {
     if (file_ != NULL) {
       file_->Close();
@@ -49,17 +50,18 @@ class CSndFile {
   int size_;    // 0x08, PCM bytes
 };
 
+// VTABLE: WF 0x452224
 class CSndFileWAV : public CSndFile {
  public:
   // 0x40e0e0, scalar deleting dtor 0x40e0c0
   virtual ~CSndFileWAV() { Close(); }
-  // 0x40e080
+  // FUNCTION: WF 0x40e080
   virtual const char* GetName() { return "CSndFileWAV"; }
   virtual int Open(const char* path, WAVEFORMATEX* format,
                    int from_disk);  // 0x40f390
-  // 0x40e090
+  // FUNCTION: WF 0x40e090
   virtual int Read(void* buffer, int size) { return file_->Read(buffer, size); }
-  // 0x40e0a0
+  // FUNCTION: WF 0x40e0a0
   virtual void Seek(int position) {
     file_->Seek(data_offset_ + position, SEEK_SET);
   }
@@ -68,11 +70,12 @@ class CSndFileWAV : public CSndFile {
   long data_offset_;  // 0x0c, file offset of the "data" chunk
 };
 
+// VTABLE: WF 0x452248
 class CSndFileOGG : public CSndFile {
  public:
   // 0x40e180, scalar deleting dtor 0x40e160
   virtual ~CSndFileOGG() { Close(); }
-  // 0x40e150
+  // FUNCTION: WF 0x40e150
   virtual const char* GetName() { return "CSndFileOGG"; }
   virtual int Open(const char* path, WAVEFORMATEX* format,
                    int from_disk);           // 0x40e8f0
@@ -86,5 +89,26 @@ class CSndFileOGG : public CSndFile {
   int block_align_;        // 0x2e0
   int position_;           // 0x2e4
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x40e020
+// ??1CSndFile@@UAE@XZ
+
+// SYNTHETIC: WF 0x40e030
+// CSndFile::`scalar deleting destructor'
+
+// SYNTHETIC: WF 0x40e0c0
+// CSndFileWAV::`scalar deleting destructor'
+
+// FUNCTION: WF 0x40e0e0
+// ??1CSndFileWAV@@UAE@XZ
+
+// SYNTHETIC: WF 0x40e160
+// CSndFileOGG::`scalar deleting destructor'
+
+// FUNCTION: WF 0x40e180
+// ??1CSndFileOGG@@UAE@XZ
 
 #endif  // WF_SND_FILE_H_

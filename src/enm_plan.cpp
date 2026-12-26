@@ -2,14 +2,14 @@
 
 #include "file.h"
 
-// 0x41b680
+// FUNCTION: WF 0x41b680
 EnmPlan::EnmPlan() {
   parts_ = NULL;
   items_ = NULL;
   weapons_ = NULL;
 }
 
-// 0x41b6a0
+// FUNCTION: WF 0x41b6a0
 void EnmPlan::Release() {
   if (parts_ != NULL) {
     delete[] parts_;
@@ -25,7 +25,7 @@ void EnmPlan::Release() {
   }
 }
 
-// 0x41b6f0
+// FUNCTION: WF 0x41b6f0
 const EnmPlanPart* EnmPlan::Find(unsigned int code, int kind) {
   if (parts_ == NULL) {
     return NULL;
@@ -61,7 +61,7 @@ const EnmPlanPart* EnmPlan::Find(unsigned int code, int kind) {
   return &root_;
 }
 
-// 0x41b790
+// FUNCTION: WF 0x41b790
 int EnmPlan::Load(const char* path) {
   Release();
   PackFile file;

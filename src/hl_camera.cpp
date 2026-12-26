@@ -6,11 +6,13 @@
 #include "application.h"
 #include "hl_3d.h"
 
-static char kCameraName[] = "HLCamera";  // 0x45d1a0
+// GLOBAL: WF 0x45d1a0
+static char kCameraName[] = "HLCamera";
 
-HL3D* HLCamera::d3d_;  // 0x468b88
+// GLOBAL: WF 0x468b88
+HL3D* HLCamera::d3d_;
 
-// 0x403c30
+// FUNCTION: WF 0x403c30
 void HLCamera::Run() {
   int bottom = d3d_->app_->height;
   sprintf(g_text_buffer, "Cam (%8.2f,%8.2f,%8.2f)", eye_.x, eye_.y, eye_.z);
@@ -29,13 +31,13 @@ void HLCamera::Run() {
                             0, 0, NULL);
 }
 
-// 0x403da0
+// FUNCTION: WF 0x403da0
 HLCamera::HLCamera() {
   enabled_ = 0;
   name_ = kCameraName;
 }
 
-// 0x403dd0
+// FUNCTION: WF 0x403dd0
 int HLCamera::IsProtected() {
   if (flags_ != 0) {
     Transform transform;
@@ -62,7 +64,7 @@ int HLCamera::IsProtected() {
   return 1;
 }
 
-// 0x403f50
+// FUNCTION: WF 0x403f50
 void HLCamera::SetPosition(const D3DVECTOR* position) {
   eye_.x = position->x;
   eye_.y = position->y;

@@ -1,7 +1,7 @@
 // Node and TaskBase (one object: 0x402700-0x4028c6).
 #include "task.h"
 
-// 0x402700
+// FUNCTION: WF 0x402700
 Node::Node() {
   position_.x = 0.0f;
   position_.y = 0.0f;
@@ -20,13 +20,13 @@ Node::Node() {
   visible_ = 1;
 }
 
-// 0x402770
+// FUNCTION: WF 0x402770
 void Node::SetMode(int mode) { mode_ = mode; }
 
-// 0x402780
+// FUNCTION: WF 0x402780
 TaskBase::TaskBase() {}
 
-// 0x4027a0
+// FUNCTION: WF 0x4027a0
 void Node::Unlink() {
   while (first_child_ != NULL) {
     delete first_child_;
@@ -51,8 +51,8 @@ void Node::Unlink() {
   prev_->next_ = next_;
 }
 
-// 0x402850
+// FUNCTION: WF 0x402850
 void Node::Detach() { Unlink(); }
 
-// 0x402880
+// FUNCTION: WF 0x402880
 TaskBase::~TaskBase() { Unlink(); }

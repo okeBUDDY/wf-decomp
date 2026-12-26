@@ -11,3 +11,5 @@ __pycache__/
 *.ilk
 *.cod
 vc70.pdb
+reccmp-user.yml
+reccmp-build.yml

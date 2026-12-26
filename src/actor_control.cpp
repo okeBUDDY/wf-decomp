@@ -23,10 +23,10 @@ struct GlowWork {
   short spin;    // added to the angle every frame
 };
 
-// 0x40fef0
+// Only PlayerControl's copy survives (0x40fef0, see actor_control.h).
 ActorControl::~ActorControl() {}
 
-// 0x40ff00
+// FUNCTION: WF 0x40ff00
 int cGlobal::RegisterActorControls() {
   if (!g_actor_system.Register(kControlPlayer, new PlayerControl)) {
     return 0;
@@ -109,7 +109,7 @@ int cGlobal::RegisterActorControls() {
   return 1;
 }
 
-// 0x410350
+// FUNCTION: WF 0x410350
 int GlowControl::OnMove(Actor* actor) {
   GlowWork* work = reinterpret_cast<GlowWork*>(actor->work);
   float alpha;
@@ -151,7 +151,7 @@ int GlowControl::OnMove(Actor* actor) {
   return 1;
 }
 
-// 0x410470
+// FUNCTION: WF 0x410470
 int GlowControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -163,7 +163,7 @@ int GlowControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x4108c0
+// FUNCTION: WF 0x4108c0
 void Actor::SetLayer(unsigned short new_layer) {
   if (flags & kCreating) {
     layer = new_layer;
@@ -181,22 +181,22 @@ void Actor::SetLayer(unsigned short new_layer) {
   system_->Link(this);
 }
 
-// 0x4104d0
+// FUNCTION: WF 0x4104d0
 void PlayerExplosionControl::OnDestroy(Actor* actor) { g_game.SpawnPlayer(); }
 
-// 0x4104e0
+// FUNCTION: WF 0x4104e0
 int PlayerExplosionControl::OnMove(Actor* actor) { return actor->age <= 60; }
 
-// 0x410500
+// FUNCTION: WF 0x410500
 int SmallExplosionControl::OnMove(Actor* actor) { return actor->age <= 18; }
 
-// 0x410520
+// FUNCTION: WF 0x410520
 void BossExplosionControl::OnDestroy(Actor* actor) { g_boss = NULL; }
 
-// 0x4127c0
+// FUNCTION: WF 0x4127c0
 void TurretControl::OnDestroy(Actor* actor) { --g_enm_param.turret_count_; }
 
-// 0x412820
+// FUNCTION: WF 0x412820
 int TurretControl::Initialize() {
   memset(&desc_, 0, sizeof(desc_));
   desc_.color = 0xffffffff;
@@ -210,24 +210,31 @@ int TurretControl::Initialize() {
   return 1;
 }
 
-// 0x412fa0
+// FUNCTION: WF 0x412fa0
 void PlayerControl::OnDestroy(Actor* actor) { g_game.OnPlayerDestroyed(); }
 
 // 0x417c00 (this object, so the enm_param.cpp callers do not inline it)
 void CEnmParam::ClearTitles() { title_count_ = 0; }
 
+// GLOBAL: WF 0x469080
+ActorDesc TurretControl::desc_;
+// GLOBAL: WF 0x469270
 Actor* BossBodyControl::boss_;
+// GLOBAL: WF 0x469064
 int BossBodyControl::weapons_[7];
+// GLOBAL: WF 0x469274
 int CorePartControl::max_volley_time_;
 
+// GLOBAL: WF 0x45d91c
 int g_core_controls[7] = {kControlBulletCore, kControlShellCore,
                           kControlLaserCore,  kControlHomingCore,
                           kControlSparkCore,  kControlMissileCore,
                           kControlStreamCore};
+// GLOBAL: WF 0x45d938
 int g_debris_controls[4] = {0, kControlSmallExplosion, kControlMediumExplosion,
                             kControlLargeExplosion};
 
-// 0x418c40
+// FUNCTION: WF 0x418c40
 int ScoredControl::Prepare(Actor* actor, void* param) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
   work->slot = static_cast<EnmSlot*>(param);
@@ -237,7 +244,7 @@ int ScoredControl::Prepare(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x418c90
+// FUNCTION: WF 0x418c90
 void PartControl::Schedule(Actor* actor, int delay, int next) {
   OnDamage(actor, kEventWait);
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
@@ -245,7 +252,7 @@ void PartControl::Schedule(Actor* actor, int delay, int next) {
   work->step = next;
 }
 
-// 0x418cc0
+// FUNCTION: WF 0x418cc0
 void CorePartControl::OnEvent(Actor* actor, int event, int targets) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
   if (!(targets & 0x2000) && !(work->flags & PartWork::kReady)) {
@@ -274,7 +281,7 @@ void CorePartControl::OnEvent(Actor* actor, int event, int targets) {
   OnDamage(actor, event);
 }
 
-// 0x418d70
+// FUNCTION: WF 0x418d70
 void PartControl::ScaleHitPoints(Actor* actor) {
   if (actor->team != 0xa1) {
     actor->hit_points = (reinterpret_cast<PartWork*>(actor->work)->level + 3) *
@@ -282,7 +289,7 @@ void PartControl::ScaleHitPoints(Actor* actor) {
   }
 }
 
-// 0x418da0
+// FUNCTION: WF 0x418da0
 int LinkedPartControl::SpawnChildren(Actor* actor, unsigned int base,
                                      unsigned int index, int count) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
@@ -314,14 +321,14 @@ int LinkedPartControl::SpawnChildren(Actor* actor, unsigned int base,
   return 1;
 }
 
-// 0x418ec0
+// FUNCTION: WF 0x418ec0
 int LinkedPartControl::SpawnGlow(Actor* actor) {
   return g_actor_system.Create(
              22, actor, 0.0f, 0.0f, 5, 0,
              reinterpret_cast<void*>(g_enm_param.glow_time_)) != NULL;
 }
 
-// 0x418ef0
+// FUNCTION: WF 0x418ef0
 unsigned short Actor::ClampAngle(unsigned short value, short low, short high) {
   short range = high - low;
   if (range <= 0) {
@@ -340,7 +347,7 @@ unsigned short Actor::ClampAngle(unsigned short value, short low, short high) {
   return low;
 }
 
-// 0x418f50
+// FUNCTION: WF 0x418f50
 int PartControl::SpawnPieces(Actor* actor, const PartPiece* pieces, int count) {
   ActorDesc desc;
   memset(&desc, 0, sizeof(desc));
@@ -362,7 +369,7 @@ int PartControl::SpawnPieces(Actor* actor, const PartPiece* pieces, int count) {
   return 1;
 }
 
-// 0x419020
+// FUNCTION: WF 0x419020
 void PartControl::PlayTrans(PartWork* work) {
   if (!(work->flags & PartWork::kTrans)) {
     work->flags |= PartWork::kTrans;
@@ -371,7 +378,7 @@ void PartControl::PlayTrans(PartWork* work) {
   }
 }
 
-// 0x419070
+// FUNCTION: WF 0x419070
 int PartControl::InitPart(Actor* actor, void* param) {
   Prepare(actor, param);
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
@@ -420,7 +427,7 @@ int PartControl::InitPart(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x419220
+// FUNCTION: WF 0x419220
 int CorePartControl::InitCore(Actor* actor, void* param) {
   InitPart(actor, param);
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
@@ -433,7 +440,7 @@ int CorePartControl::InitCore(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x4192b0
+// FUNCTION: WF 0x4192b0
 int LinkedPartControl::InitLinked(Actor* actor, void* param) {
   InitPart(actor, param);
   const EnmPlanPart* part =
@@ -457,7 +464,7 @@ int LinkedPartControl::InitLinked(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x419370
+// FUNCTION: WF 0x419370
 void LinkedPartControl::OnEvent(Actor* actor, int event, int targets) {
   int count = targets & 0xff;
   if ((targets & 0x1000) &&
@@ -477,7 +484,7 @@ void LinkedPartControl::OnEvent(Actor* actor, int event, int targets) {
   }
 }
 
-// 0x419400
+// FUNCTION: WF 0x419400
 void LinkedPartControl::OnChildDestroyed(Actor* parent, Actor* child) {
   PartWork* work = reinterpret_cast<PartWork*>(parent->work);
   if (child->team == 0x61) {
@@ -500,7 +507,7 @@ void LinkedPartControl::OnChildDestroyed(Actor* parent, Actor* child) {
   }
 }
 
-// 0x419580
+// FUNCTION: WF 0x419580
 void PartControl::StopTrans(PartWork* work, int next) {
   if (work->flags & PartWork::kTrans) {
     work->flags &= ~PartWork::kTrans;
@@ -513,7 +520,7 @@ void PartControl::StopTrans(PartWork* work, int next) {
   }
 }
 
-// 0x4195f0
+// FUNCTION: WF 0x4195f0
 void PartControl::OnDestroy(Actor* actor) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
   work->slot->lerp_at = actor->angle;
@@ -583,7 +590,7 @@ void PartControl::OnDestroy(Actor* actor) {
   g_global.entry.score += score * rapid * chain;
 }
 
-// 0x4197d0
+// FUNCTION: WF 0x4197d0
 void CorePartControl::OnDestroy(Actor* actor) {
   PartControl::OnDestroy(actor);
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
@@ -596,7 +603,7 @@ void CorePartControl::OnDestroy(Actor* actor) {
   }
 }
 
-// 0x419850
+// FUNCTION: WF 0x419850
 void PartControl::SpawnFlare(Actor* actor) {
   unsigned short angle = BossBodyControl::boss_->AngleTo(actor->screen.m[2][0],
                                                          actor->screen.m[2][1]);
@@ -616,7 +623,7 @@ void PartControl::SpawnFlare(Actor* actor) {
   }
 }
 
-// 0x4198e0
+// FUNCTION: WF 0x4198e0
 void PartControl::OnDamage(Actor* actor, int how) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
   StopTrans(work, 1);
@@ -678,7 +685,7 @@ void PartControl::OnDamage(Actor* actor, int how) {
   work->Enter(how);
 }
 
-// 0x419a70
+// FUNCTION: WF 0x419a70
 int PartControl::MovePart(Actor* actor) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
   Actor* turret = work->turret;
@@ -764,7 +771,7 @@ int PartControl::MovePart(Actor* actor) {
   return 1;
 }
 
-// 0x419cc0
+// FUNCTION: WF 0x419cc0
 int LinkedPartControl::OnMove(Actor* actor) {
   PartWork* work = reinterpret_cast<PartWork*>(actor->work);
   if (work->state != kEventGlow) {
@@ -818,7 +825,7 @@ int LinkedPartControl::OnMove(Actor* actor) {
   return 1;
 }
 
-// 0x4194a0
+// FUNCTION: WF 0x4194a0
 int PartControl::SpawnItems(Actor* actor) {
   EnmSlot* slot = reinterpret_cast<PartWork*>(actor->work)->slot;
   const EnmPlanPart* part = slot->part;
@@ -844,7 +851,7 @@ int PartControl::SpawnItems(Actor* actor) {
   return 1;
 }
 
-// 0x4113d0
+// FUNCTION: WF 0x4113d0
 unsigned short Actor::ScreenAngle() {
   if (transform == &screen) {
     return angle;
@@ -863,7 +870,7 @@ unsigned short Actor::ScreenAngle() {
   return result;
 }
 
-// 0x411690
+// FUNCTION: WF 0x411690
 unsigned short Actor::ToLocalAngle(unsigned short screen_angle) {
   if (transform != &screen) {
     screen_angle = parent->ToLocalAngle(screen_angle);
@@ -878,7 +885,7 @@ unsigned short Actor::ToLocalAngle(unsigned short screen_angle) {
   return screen_angle;
 }
 
-// 0x411d90
+// FUNCTION: WF 0x411d90
 short Actor::AngleTo(float x, float y) {
   if (!(flags & kMovedOnce)) {
     return angle;
@@ -892,7 +899,7 @@ short Actor::AngleTo(float x, float y) {
   return transform == &screen ? result : parent->ToLocalAngle(result);
 }
 
-// 0x4146a0
+// FUNCTION: WF 0x4146a0
 int ScoredControl::IsOffScreen(Actor* actor) {
   if (actor->screen.m[2][0] < 0.0f || actor->screen.m[2][0] > 640.0f ||
       actor->screen.m[2][1] < 0.0f || actor->screen.m[2][1] > 480.0f) {
@@ -901,7 +908,7 @@ int ScoredControl::IsOffScreen(Actor* actor) {
   return 0;
 }
 
-// 0x414a00
+// FUNCTION: WF 0x414a00
 void Actor::TurnTo(Actor* target, short speed) {
   if (speed >= 0x200) {
     angle = target != NULL
@@ -925,7 +932,7 @@ void Actor::TurnTo(Actor* target, short speed) {
   }
 }
 
-// 0x410850
+// FUNCTION: WF 0x410850
 HLSAnm* HLSAnmSys::Play(AnmData* data) {
   HLSAnm* anim = anims_;
   for (int i = count_; i > 0; ++anim, --i) {
@@ -942,12 +949,12 @@ HLSAnm* HLSAnmSys::Play(AnmData* data) {
   return NULL;
 }
 
-// 0x40fe30
+// FUNCTION: WF 0x40fe30
 int LinkedPartControl::GetScore(Actor* actor) {
   return reinterpret_cast<PartWork*>(actor->work)->slot->part->score;
 }
 
-// 0x40fe40
+// FUNCTION: WF 0x40fe40
 int LinkedPartControl::GetHitPoints(Actor* actor) {
   return reinterpret_cast<PartWork*>(actor->work)->slot->part->hit_points;
 }

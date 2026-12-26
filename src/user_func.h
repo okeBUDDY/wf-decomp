@@ -7,6 +7,7 @@
 
 #include "object.h"
 
+// VTABLE: WF 0x451c40
 class UserFunc : public Object {
  public:
   UserFunc() {

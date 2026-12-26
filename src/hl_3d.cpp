@@ -12,7 +12,20 @@
 #include "profile.h"
 #include "task.h"
 
-// 0x402bb0
+// GLOBAL: WF 0x468eb0
+HL3D* Node::d3d_;
+// GLOBAL: WF 0x468830
+Transform g_base_matrix;
+// GLOBAL: WF 0x468870
+VectorWork* g_vector_work;
+// GLOBAL: WF 0x468874
+MatrixWork* g_matrix_work;
+// GLOBAL: WF 0x468878
+float* g_sin_table;
+// GLOBAL: WF 0x46887c
+float* g_angle_table;
+
+// FUNCTION: WF 0x402bb0
 HL3D::HL3D() {
   app_ = NULL;
   d3d_ = NULL;
@@ -27,7 +40,7 @@ HL3D::HL3D() {
   depth_ = 16;
 }
 
-// 0x4028d0
+// FUNCTION: WF 0x4028d0
 void HL3D::ReleaseBuffers() {
   for (int i = 0; i < kMaxMeshes; ++i) {
     if (meshes_[i] != NULL) {
@@ -60,14 +73,14 @@ void HL3D::ReleaseBuffers() {
   vertices_ = NULL;
 }
 
-// 0x402990
+// FUNCTION: WF 0x402990
 void HL3D::Resume() {
   if (zbuffer_ != NULL && zbuffer_->IsLost() == DDERR_SURFACELOST) {
     zbuffer_->Restore();
   }
 }
 
-// 0x4029c0
+// FUNCTION: WF 0x4029c0
 HRESULT CALLBACK HL3D::EnumZBufferProc(DDPIXELFORMAT* format, void* context) {
   DDSURFACEDESC2* desc = static_cast<DDSURFACEDESC2*>(context);
   DWORD distance =
@@ -82,13 +95,13 @@ HRESULT CALLBACK HL3D::EnumZBufferProc(DDPIXELFORMAT* format, void* context) {
   return D3DENUMRET_OK;
 }
 
-// 0x402a00
+// FUNCTION: WF 0x402a00
 void HL3D::SetAlpha(float alpha) {
   material_.diffuse.a = alpha;
   device_->SetMaterial(&material_);
 }
 
-// 0x402a50
+// FUNCTION: WF 0x402a50
 void HL3D::SetBlend(BOOL enable, DWORD src, DWORD dest) {
   device_->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, enable);
   if (enable) {
@@ -104,7 +117,7 @@ void HL3D::SetBlend(BOOL enable, DWORD src, DWORD dest) {
   }
 }
 
-// 0x402ac0
+// FUNCTION: WF 0x402ac0
 void HL3D::SetTextureOp(DWORD op, DWORD arg1, DWORD arg2, DWORD stage) {
   device_->SetTextureStageState(stage, D3DTSS_COLOROP, op);
   device_->SetTextureStageState(stage, D3DTSS_ALPHAOP, op);
@@ -118,7 +131,7 @@ void HL3D::SetTextureOp(DWORD op, DWORD arg1, DWORD arg2, DWORD stage) {
   }
 }
 
-// 0x402b50
+// FUNCTION: WF 0x402b50
 void HL3D::SetFilter(BOOL linear, DWORD stage) {
   if (linear) {
     device_->SetTextureStageState(stage, D3DTSS_MINFILTER, D3DTFN_LINEAR);
@@ -129,7 +142,7 @@ void HL3D::SetFilter(BOOL linear, DWORD stage) {
   }
 }
 
-// 0x402bf0
+// FUNCTION: WF 0x402bf0
 int HL3D::CreateBuffers() {
   vertices_ =
       static_cast<D3DTLVERTEX*>(malloc(kMaxVertices * sizeof(D3DTLVERTEX)));
@@ -179,7 +192,7 @@ int HL3D::CreateBuffers() {
   return 1;
 }
 
-// 0x402e60
+// FUNCTION: WF 0x402e60
 void HL3D::Finalize() {
   ReleaseBuffers();
   for (DWORD stage = 0; stage < 8; ++stage) {
@@ -200,7 +213,7 @@ void HL3D::Finalize() {
   d3d_ = NULL;
 }
 
-// 0x402ed0
+// FUNCTION: WF 0x402ed0
 int HL3D::CreateDevice(REFCLSID guid, BOOL hardware) {
   if (hardware && (app_->flags & AppSettings::kNoHardware3D)) {
     return 0;
@@ -258,12 +271,12 @@ failed:
   return 0;
 }
 
-// 0x4030a0
+// FUNCTION: WF 0x4030a0
 void HL3D::SetLighting(BOOL enable) {
   device_->SetRenderState(D3DRENDERSTATE_LIGHTING, enable);
 }
 
-// 0x4030c0
+// FUNCTION: WF 0x4030c0
 int HL3D::Initialize(Application* app) {
   app_ = app;
   if (app->graphics == NULL || app->graphics->ddraw_ == NULL ||

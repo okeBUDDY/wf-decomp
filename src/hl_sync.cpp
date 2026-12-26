@@ -5,9 +5,10 @@
 #include "application.h"
 #include "graphics.h"
 
-static char kName[] = "HLSync";  // 0x45d324
+// GLOBAL: WF 0x45d324
+static char kName[] = "HLSync";
 
-// 0x40c6b0
+// FUNCTION: WF 0x40c6b0
 void HLSync::Finalize() {
   if (timer_ != 0) {
     timeKillEvent(timer_);
@@ -17,7 +18,7 @@ void HLSync::Finalize() {
   }
 }
 
-// 0x40c6e0
+// FUNCTION: WF 0x40c6e0
 void CALLBACK HLSync::TimeProc(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1,
                                DWORD_PTR dw2) {
   HLSync* sync = reinterpret_cast<HLSync*>(user);
@@ -30,19 +31,19 @@ void CALLBACK HLSync::TimeProc(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1,
   }
 }
 
-// 0x40c710
+// FUNCTION: WF 0x40c710
 void HLSync::Wait(HLSync* sync) {
   while (!sync->ticked_) {
   }
   sync->ticked_ = 0;
 }
 
-// 0x40c720
+// FUNCTION: WF 0x40c720
 void HLSync::SkipFrame(HLSync* sync) {
   sync->app_->flags |= Application::kSkipFrame;
 }
 
-// 0x40c750
+// FUNCTION: WF 0x40c750
 HLSync::HLSync() {
   app_ = NULL;
   timer_ = 0;
@@ -51,40 +52,40 @@ HLSync::HLSync() {
   fps_ = 60;
 }
 
-// 0x40c780
+// FUNCTION: WF 0x40c780
 void HLSync::Flip(HLSync* sync) { sync->app_->graphics->Flip(); }
 
-// 0x40c7a0
+// FUNCTION: WF 0x40c7a0
 void HLSync::WaitBltFast(HLSync* sync) {
   Wait(sync);
   sync->app_->graphics->BltFast();
 }
 
-// 0x40c7d0
+// FUNCTION: WF 0x40c7d0
 void HLSync::WaitBlt(HLSync* sync) {
   Wait(sync);
   sync->app_->graphics->Blt();
 }
 
-// 0x40c810
+// FUNCTION: WF 0x40c810
 void HLSync::BltFast(HLSync* sync) { sync->app_->graphics->BltFast(); }
 
-// 0x40c840
+// FUNCTION: WF 0x40c840
 void HLSync::Blt(HLSync* sync) { sync->app_->graphics->Blt(); }
 
-// 0x40c870
+// FUNCTION: WF 0x40c870
 void HLSync::BltFastSkipFrame(HLSync* sync) {
   sync->app_->graphics->BltFast();
   sync->app_->flags |= Application::kSkipFrame;
 }
 
-// 0x40c8a0
+// FUNCTION: WF 0x40c8a0
 void HLSync::BltSkipFrame(HLSync* sync) {
   sync->app_->graphics->Blt();
   sync->app_->flags |= Application::kSkipFrame;
 }
 
-// 0x40c8e0
+// FUNCTION: WF 0x40c8e0
 void HLSync::SetMode(unsigned char mode) {
   Application* app = app_;
   if (app->graphics_flags & Application::kDirectDraw) {
@@ -143,7 +144,7 @@ void HLSync::SetMode(unsigned char mode) {
   }
 }
 
-// 0x40c9e0
+// FUNCTION: WF 0x40c9e0
 int HLSync::Initialize(Application* app) {
   app_ = app;
   TIMECAPS caps;

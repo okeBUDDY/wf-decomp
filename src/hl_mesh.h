@@ -10,6 +10,7 @@
 
 class HL3D;
 
+// VTABLE: WF 0x451fe0 FOLDED
 class HLMesh : public Object {
  public:
   HLMesh();  // 0x407210

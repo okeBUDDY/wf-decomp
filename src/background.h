@@ -24,6 +24,7 @@ inline void RotateTransform(Transform* transform, int angle) {
   MultiplyTransform(transform, &g_matrix_work->rotation, transform);
 }
 
+// VTABLE: WF 0x452878
 class BackgroundGrid : public Task {
  public:
   enum {
@@ -74,5 +75,11 @@ class BackgroundGrid : public Task {
   float x_;             // 0x58, scroll position
   float y_;             // 0x5c
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x415f30
+// ?RotateTransform@@YAXPAUTransform@@H@Z
 
 #endif  // WF_BACKGROUND_H_

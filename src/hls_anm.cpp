@@ -8,9 +8,13 @@
 #include "hl_mesh.h"
 #include "hls_pat.h"
 
-HL3D* HLMesh::d3d_;  // 0x468eac
+// GLOBAL: WF 0x45d234
+int g_time_moves = 1;
 
-// 0x407210
+// GLOBAL: WF 0x468eac
+HL3D* HLMesh::d3d_;
+
+// FUNCTION: WF 0x407210
 HLMesh::HLMesh() {
   buffer_ = NULL;
   locked_ = NULL;
@@ -22,7 +26,7 @@ HLMesh::HLMesh() {
   id_ = -1;
 }
 
-// 0x407260
+// FUNCTION: WF 0x407260
 void HLMesh::Release() {
   if (buffer_ == NULL) {
     return;
@@ -48,7 +52,7 @@ void HLMesh::Release() {
   unused_18_ = unused_1c_ = unused_1a_ = unused_1e_ = unused_24_ = 0;
 }
 
-// 0x4072f0
+// FUNCTION: WF 0x4072f0
 void HLSAnmSys::Finalize() {
   if (anims_ == NULL) {
     return;
@@ -60,17 +64,17 @@ void HLSAnmSys::Finalize() {
   anims_ = NULL;
 }
 
-// 0x4073b0
+// FUNCTION: WF 0x4073b0
 void HLSAnm::Reset() { cursor_ = NULL; }
 
-// 0x4073c0
+// FUNCTION: WF 0x4073c0
 void HLSAnm::Hit(HLSHitImage* image, int x, int y, DWORD id) {
   if (object_ != NULL) {
     object_->Hit(image, x, y, id);
   }
 }
 
-// 0x4073e0
+// FUNCTION: WF 0x4073e0
 void HLSAnm::Draw(const Transform* transform, D3DCOLOR color, int blend) {
   if (object_ != NULL) {
     object_->Draw(transform, color, blend);
@@ -80,7 +84,7 @@ void HLSAnm::Draw(const Transform* transform, D3DCOLOR color, int blend) {
   }
 }
 
-// 0x407420
+// FUNCTION: WF 0x407420
 void HLSAnm::Step() {
   if (wait_ <= 0) {
     return;
@@ -118,7 +122,7 @@ void HLSAnm::Step() {
   wait_ = cursor_[1];
 }
 
-// 0x4074f0
+// FUNCTION: WF 0x4074f0
 HLSAnmSys::HLSAnmSys() {
   app_ = NULL;
   anims_ = NULL;
@@ -126,7 +130,7 @@ HLSAnmSys::HLSAnmSys() {
   count_ = 0x200;
 }
 
-// 0x407520
+// FUNCTION: WF 0x407520
 int HLSAnmSys::Initialize(Application* app) {
   app_ = app;
   anims_ = new HLSAnm[count_];

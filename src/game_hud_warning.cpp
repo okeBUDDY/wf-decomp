@@ -28,7 +28,7 @@ inline void HLSTxt::PrintInline(int x, int y, D3DCOLOR color, int count) {
                  color, count);
 }
 
-// 0x420250
+// FUNCTION: WF 0x420250
 int GameHud::Lerp(int* out, int from, int to, int frames, int time) {
   if (time >= frames) {
     *out = to;
@@ -38,7 +38,7 @@ int GameHud::Lerp(int* out, int from, int to, int frames, int time) {
   return 0;
 }
 
-// 0x420290
+// FUNCTION: WF 0x420290
 int GameHud::InitChart() {
   chart_center_.x = chart_center_.y = chart_center_.z = chart_[0].z =
       chart_[1].z = chart_[2].z = chart_[3].z = chart_[4].z = chart_[5].z =
@@ -46,13 +46,13 @@ int GameHud::InitChart() {
   return 1;
 }
 
-// 0x4202e0
+// FUNCTION: WF 0x4202e0
 void GameHud::InitWarning() {
   warning_texts_[kWarningName] = warning_texts_[kWarningStage] = NULL;
   warning_texts_[kWarningTitle] = NULL;
 }
 
-// 0x4202f0
+// FUNCTION: WF 0x4202f0
 void GameHud::ReleaseWarning() {
   if (warning_texts_[kWarningName] != NULL) {
     warning_texts_[kWarningName]->Release();
@@ -68,9 +68,9 @@ void GameHud::ReleaseWarning() {
   }
 }
 
-// 0x420330
 // The closing corner is copied field by field: a struct assignment makes VC
 // rebase the corner stores off &chart_[0] and &chart_[6].
+// FUNCTION: WF 0x420330
 void GameHud::UpdateChart() {
   for (int i = 0; i < kChartCorners; ++i) {
     D3DVECTOR& corner = chart_[i];
@@ -83,7 +83,7 @@ void GameHud::UpdateChart() {
   chart_[kChartCorners].z = chart_[0].z;
 }
 
-// 0x420480
+// FUNCTION: WF 0x420480
 void HLSTxt::Measure(SIZE* size) {
   if (text_ != NULL) {
     system_->Measure(size, text_);
@@ -92,7 +92,7 @@ void HLSTxt::Measure(SIZE* size) {
   }
 }
 
-// 0x4204b0
+// FUNCTION: WF 0x4204b0
 void GameHud::LoadParams() {
   param_count_ = g_enm_param.GetParams(params_);
   for (int i = 0; i < param_count_; ++i) {
@@ -106,16 +106,19 @@ void GameHud::LoadParams() {
 }
 
 // The band behind the frame (etc0.pat).
+// GLOBAL: WF 0x45dd48
 static D3DVECTOR kBand[4] = {
-    {-256, -24, 0}, {768, -24, 0}, {-256, 24, 0}, {768, 24, 0}};  // 0x45dd48
-static POINTS kBandTexels[4] = {
-    {0, 208}, {1024, 208}, {0, 256}, {1024, 256}};  // 0x45dd78
+    {-256, -24, 0}, {768, -24, 0}, {-256, 24, 0}, {768, 24, 0}};
+// GLOBAL: WF 0x45dd78
+static POINTS kBandTexels[4] = {{0, 208}, {1024, 208}, {0, 256}, {1024, 256}};
 // The line under the boss's title.
-static D3DVECTOR kTitleLine[3] = {
-    {-20, 20, 0}, {0, 0, 0}, {360, 0, 0}};  // 0x45dd88
+// GLOBAL: WF 0x45dd88
+static D3DVECTOR kTitleLine[3] = {{-20, 20, 0}, {0, 0, 0}, {360, 0, 0}};
 // The weapon icons (etc2.pat) and their texels by weapon.
+// GLOBAL: WF 0x45ddac
 static D3DVECTOR kWeaponIcon[4] = {
-    {-16, 0, 0}, {64, 0, 0}, {-16, 24, 0}, {64, 24, 0}};  // 0x45ddac
+    {-16, 0, 0}, {64, 0, 0}, {-16, 24, 0}, {64, 24, 0}};
+// GLOBAL: WF 0x45dde0
 static POINTS kWeaponTexels[7][4] = {
     {{96, 128}, {176, 128}, {96, 152}, {176, 152}},
     {{96, 152}, {176, 152}, {96, 176}, {176, 176}},
@@ -123,12 +126,13 @@ static POINTS kWeaponTexels[7][4] = {
     {{96, 200}, {176, 200}, {96, 224}, {176, 224}},
     {{96, 224}, {176, 224}, {96, 248}, {176, 248}},
     {{176, 128}, {256, 128}, {176, 152}, {256, 152}},
-    {{176, 152}, {256, 152}, {176, 176}, {256, 176}}};  // 0x45dde0
+    {{176, 152}, {256, 152}, {176, 176}, {256, 176}}};
 // The level bar of a weapon, 64 pixels at level 1024.
+// GLOBAL: WF 0x45de50
 static D3DVECTOR kWeaponBar[4] = {
-    {0, 2, 0}, {64, 2, 0}, {0, 12, 0}, {64, 12, 0}};  // 0x45de50
+    {0, 2, 0}, {64, 2, 0}, {0, 12, 0}, {64, 12, 0}};
 
-// 0x420500
+// FUNCTION: WF 0x420500
 void GameHud::DrawWarning() {
   Transform transform;
   transform.m[2][2] = 1;
@@ -251,7 +255,7 @@ void GameHud::DrawWarning() {
                                              0xc8ffc800, -1);
 }
 
-// 0x420bd0
+// FUNCTION: WF 0x420bd0
 int GameHud::MoveWarning() {
   int step = step_;
   switch (step) {

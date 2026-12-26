@@ -17,6 +17,7 @@ extern char kNoDevice[];  // 0x45d1ac
 struct Application;
 
 // The devices of one kind to choose from (vtable 0x451834).
+// VTABLE: WF 0x451834
 class HLDevSet : public Object {
  public:
   enum { kMaxEntries = 8 };
@@ -99,6 +100,7 @@ class HLDevSet : public Object {
   Entry* entries_;           // 0x20
 };
 
+// VTABLE: WF 0x451848
 class HLDevice : public System {
  public:
   enum Flags {
@@ -151,5 +153,17 @@ class HLDevice : public System {
   unsigned short pad_count_;  // 0x5c
   unsigned short pad_;        // 0x5e, the pad shown in the dialog
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x404700
+// ??0HLDevSet@@QAE@XZ
+
+// SYNTHETIC: WF 0x4048f0
+// HLDevice::`scalar deleting destructor'
+
+// SYNTHETIC: WF 0x404920
+// HLDevSet::`vector deleting destructor'
 
 #endif  // WF_HL_DEVICE_H_

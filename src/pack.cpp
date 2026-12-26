@@ -14,17 +14,21 @@ struct PackEntry {
   long size;
 };
 
-int pack_count;           // 0x468f88
-PackEntry* pack_entries;  // 0x468f8c
-char* pack_names;         // 0x468f90
-char* pack_path;          // 0x468f94
+// GLOBAL: WF 0x468f88
+int pack_count;
+// GLOBAL: WF 0x468f8c
+PackEntry* pack_entries;
+// GLOBAL: WF 0x468f90
+char* pack_names;
+// GLOBAL: WF 0x468f94
+char* pack_path;
 
 struct PackHeader {
   long count;
   long names_size;
 };
 
-// 0x40dbb0
+// FUNCTION: WF 0x40dbb0
 int PackFile::Open(const char* name, int mode) {
   if (pack_count == 0 || mode != kRead) {
     return 0;
@@ -47,7 +51,7 @@ int PackFile::Open(const char* name, int mode) {
   return 0;
 }
 
-// 0x40dc80
+// FUNCTION: WF 0x40dc80
 void ClosePack() {
   if (pack_entries != NULL) {
     delete pack_entries;
@@ -64,7 +68,7 @@ void ClosePack() {
   pack_count = 0;
 }
 
-// 0x40dce0
+// FUNCTION: WF 0x40dce0
 int OpenPack(const char* path) {
   if (pack_count != 0) {
     ClosePack();

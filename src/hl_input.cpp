@@ -7,11 +7,15 @@
 #include "hl_device.h"
 #include "profile.h"
 
-Profile* HLInpDev::profile_;            // 0x468b8c
-unsigned char HLKeyboard::state_[256];  // 0x468b90
-unsigned char HLKeyboard::scan_[256];   // 0x468c90
-int HLKeyboard::trigger_keys_[kMaxTriggers] = {
-    DIK_Z, DIK_X, DIK_S, DIK_D, DIK_A, DIK_W, DIK_E, DIK_F};  // 0x45d1d8
+// GLOBAL: WF 0x468b8c
+Profile* HLInpDev::profile_;
+// GLOBAL: WF 0x468b90
+unsigned char HLKeyboard::state_[256];
+// GLOBAL: WF 0x468c90
+unsigned char HLKeyboard::scan_[256];
+// GLOBAL: WF 0x45d1d8
+int HLKeyboard::trigger_keys_[kMaxTriggers] = {DIK_Z, DIK_X, DIK_S, DIK_D,
+                                               DIK_A, DIK_W, DIK_E, DIK_F};
 
 namespace {
 
@@ -23,7 +27,7 @@ struct EnumContext {
 
 }  // namespace
 
-// 0x405a60
+// FUNCTION: WF 0x405a60
 BOOL CALLBACK HLInput::EnumDeviceProc(LPCDIDEVICEINSTANCE instance,
                                       LPVOID context) {
   EnumContext* enum_context = static_cast<EnumContext*>(context);
@@ -39,7 +43,7 @@ BOOL CALLBACK HLInput::EnumDeviceProc(LPCDIDEVICEINSTANCE instance,
   return DIENUM_CONTINUE;
 }
 
-// 0x405ab0
+// FUNCTION: WF 0x405ab0
 void HLJoystick::Poll() {
   DIJOYSTATE state;
   device_->Poll();
@@ -74,7 +78,7 @@ void HLJoystick::Poll() {
   }
 }
 
-// 0x405b70
+// FUNCTION: WF 0x405b70
 int HLJoystick::GetPressed() {
   DIJOYSTATE state;
   device_->Poll();
@@ -96,7 +100,7 @@ int HLJoystick::GetPressed() {
   return -1;
 }
 
-// 0x405c00
+// FUNCTION: WF 0x405c00
 void HLKeyboard::Poll() {
   HRESULT result = device_->GetDeviceState(sizeof(state_), state_);
   switch (result) {
@@ -141,7 +145,7 @@ void HLKeyboard::Poll() {
   }
 }
 
-// 0x405d00
+// FUNCTION: WF 0x405d00
 int HLKeyboard::GetPressed() {
   HRESULT result = device_->GetDeviceState(sizeof(scan_), scan_);
   switch (result) {
@@ -160,7 +164,7 @@ int HLKeyboard::GetPressed() {
   return -1;
 }
 
-// 0x405d80
+// FUNCTION: WF 0x405d80
 void HLKeyboard::GetName(int code, char* out) {
   strcpy(out, "  ");
   switch (code) {
@@ -191,10 +195,10 @@ void HLKeyboard::GetName(int code, char* out) {
   }
 }
 
-// 0x405e30
+// FUNCTION: WF 0x405e30
 int InputTask::Initialize() { return input_ != NULL; }
 
-// 0x405e40
+// FUNCTION: WF 0x405e40
 HLInput::HLInput() {
   dinput_ = NULL;
   time_stop_mask_ = 0;
@@ -210,7 +214,7 @@ HLInput::HLInput() {
   }
 }
 
-// 0x405ea0
+// FUNCTION: WF 0x405ea0
 int HLInput::EnumDevices(Application* app, HLDevSet* set) {
   EnumContext context;
   context.dinput = NULL;
@@ -227,7 +231,7 @@ int HLInput::EnumDevices(Application* app, HLDevSet* set) {
   return set->count() != 0;
 }
 
-// 0x405f30
+// FUNCTION: WF 0x405f30
 int InputTask::IsProtected() {
   if (input_->app_->flags & Application::kInactive) {
     return 1;
@@ -251,10 +255,10 @@ int InputTask::IsProtected() {
   return 1;
 }
 
-// 0x405fc0
+// FUNCTION: WF 0x405fc0
 void HLJoystick::GetName(int code, char* out) { sprintf(out, "%-2d", code); }
 
-// 0x405fe0
+// FUNCTION: WF 0x405fe0
 void HLInpDev::LoadTriggerMap() {
   DIDEVICEINSTANCE instance;
   if (profile_ == NULL) {
@@ -293,7 +297,7 @@ void HLInpDev::LoadTriggerMap() {
       instance.tszProductName, button_count_, g_text_buffer);
 }
 
-// 0x406170
+// FUNCTION: WF 0x406170
 void HLInpDev::SaveTriggerMap() {
   DIDEVICEINSTANCE instance;
   if (profile_ == NULL) {
@@ -311,7 +315,7 @@ void HLInpDev::SaveTriggerMap() {
   profile_->WriteString(instance.tszProductName, g_text_buffer);
 }
 
-// 0x406260
+// FUNCTION: WF 0x406260
 int HLJoystick::Open(HLInput* input, const GUID* guid) {
   if (input->dinput_->CreateDeviceEx(*guid, IID_IDirectInputDevice7,
                                      reinterpret_cast<void**>(&device_),
@@ -369,7 +373,7 @@ int HLJoystick::Open(HLInput* input, const GUID* guid) {
   return 1;
 }
 
-// 0x406420
+// FUNCTION: WF 0x406420
 int HLKeyboard::Open(HLInput* input, const GUID* guid) {
   if (input->dinput_->CreateDeviceEx(GUID_SysKeyboard, IID_IDirectInputDevice7,
                                      reinterpret_cast<void**>(&device_),
@@ -408,7 +412,7 @@ int HLKeyboard::Open(HLInput* input, const GUID* guid) {
   return 1;
 }
 
-// 0x406530
+// FUNCTION: WF 0x406530
 int HLInput::Initialize(Application* app) {
   app_ = app;
   if (DirectInputCreateEx(app->instance, DIRECTINPUT_VERSION, IID_IDirectInput7,
@@ -455,7 +459,7 @@ int HLInput::Initialize(Application* app) {
   return 1;
 }
 
-// 0x406750
+// FUNCTION: WF 0x406750
 void HLInput::Finalize() {
   for (int i = 0; i < pad_count_; ++i) {
     HLInpDev* dev = devs_[i];

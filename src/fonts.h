@@ -18,6 +18,15 @@ struct Fonts {
 };
 
 extern Fonts g_fonts;                  // 0x467ec0
-extern float g_title_font_widths[28];  // 0x45d100, of each capital and '-'
+extern float g_title_font_widths[27];  // 0x45d100, of each capital and '-'
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x401e90
+// ??0Fonts@@QAE@XZ
+
+// FUNCTION: WF 0x401f80
+// ??1Fonts@@QAE@XZ
 
 #endif  // WF_FONTS_H_

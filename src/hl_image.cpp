@@ -8,13 +8,13 @@
 
 #include "file.h"
 
-// 0x40d580
+// FUNCTION: WF 0x40d580
 HLImage::HLImage() {
   width_ = height_ = bits_ = pitch_ = 0;
   pixels_ = NULL;
 }
 
-// 0x40d5a0
+// FUNCTION: WF 0x40d5a0
 void HLImage::Release() {
   if (pixels_ != NULL) {
     delete[] pixels_;
@@ -23,7 +23,7 @@ void HLImage::Release() {
   width_ = height_ = bits_ = pitch_ = 0;
 }
 
-// 0x40d5d0
+// FUNCTION: WF 0x40d5d0
 int HLImage::Alloc() {
   if (bits_ != 24 && bits_ != 32) {
     return 0;
@@ -33,7 +33,7 @@ int HLImage::Alloc() {
   return pixels_ != NULL;
 }
 
-// 0x40d620
+// FUNCTION: WF 0x40d620
 int HLImage::LoadBmp(File* file) {
   BITMAPFILEHEADER file_header;
   BITMAPINFOHEADER info_header;
@@ -75,7 +75,7 @@ struct TgaHeader {
   unsigned char descriptor;   // 0x11
 };
 
-// 0x40d6e0
+// FUNCTION: WF 0x40d6e0
 int HLImage::LoadTga(File* file) {
   TgaHeader header;
   if (file->Read(&header, sizeof(header)) != sizeof(header)) {
@@ -98,7 +98,7 @@ int HLImage::LoadTga(File* file) {
   return 1;
 }
 
-// 0x40d7b0
+// FUNCTION: WF 0x40d7b0
 void HLImage::SwapRedBlue() {
   unsigned char* p = pixels_;
   if (bits_ == 32) {
@@ -118,12 +118,13 @@ void HLImage::SwapRedBlue() {
   }
 }
 
-// 0x40d810: the read callback of LoadPng(); the io pointer is the File.
+// The read callback of LoadPng(); the io pointer is the File.
+// FUNCTION: WF 0x40d810
 static void ReadPng(png_structp png, png_bytep data, png_size_t length) {
   static_cast<File*>(png_get_io_ptr(png))->Read(data, length);
 }
 
-// 0x40d830
+// FUNCTION: WF 0x40d830
 int HLImage::LoadPng(File* file) {
   png_structp png = NULL;
   png_infop info = NULL;
@@ -167,7 +168,7 @@ int HLImage::LoadPng(File* file) {
   return result;
 }
 
-// 0x40d9a0
+// FUNCTION: WF 0x40d9a0
 int HLImage::Load(const char* path, int format) {
   if (path == NULL || path[0] == '\0') {
     return 0;

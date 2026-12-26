@@ -38,6 +38,7 @@ struct ActorDesc {
   unsigned short age;          // 0x30
 };
 
+// VTABLE: WF 0x451d50
 class ActorSystem : public System {
  public:
   enum { kLayers = 16 };
@@ -109,5 +110,11 @@ class ActorSystem : public System {
 };
 
 extern ActorSystem g_actor_system;  // 0x4674c8
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// SYNTHETIC: WF 0x406510
+// ActorSystem::`scalar deleting destructor'
 
 #endif  // WF_ACTOR_SYSTEM_H_

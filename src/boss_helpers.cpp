@@ -11,7 +11,7 @@
 #include "game.h"
 #include "hl_3d.h"
 
-// 0x411580
+// FUNCTION: WF 0x411580
 int BossBodyControl::StartTurn(Actor* actor, EnmProgram* program, short angle) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
   work->turn_from = actor->angle;
@@ -34,7 +34,7 @@ int BossBodyControl::StartTurn(Actor* actor, EnmProgram* program, short angle) {
   return 1;
 }
 
-// 0x411600
+// FUNCTION: WF 0x411600
 int BossBodyControl::ListWeapons(int side, int* out) {
   int count = 0;
   for (int i = 0; i < 7; ++i) {
@@ -52,7 +52,7 @@ static inline void SendEvent(Actor* actor, int event, int targets) {
   }
 }
 
-// 0x411960
+// FUNCTION: WF 0x411960
 void BossBodyControl::SignalSide(Actor* actor, int side, int event,
                                  int targets) {
   BossBodyWork* work = reinterpret_cast<BossBodyWork*>(actor->work);
@@ -65,7 +65,7 @@ void BossBodyControl::SignalSide(Actor* actor, int side, int event,
   }
 }
 
-// 0x4124f0
+// FUNCTION: WF 0x4124f0
 unsigned short BossBodyControl::AngleToPlayer(Actor* actor) {
   if (g_player != NULL) {
     return actor->AngleTo(g_player->screen.m[2][0], g_player->screen.m[2][1]);

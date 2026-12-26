@@ -12,7 +12,7 @@
 #include "game.h"
 #include "hl_input.h"
 
-// 0x415540
+// FUNCTION: WF 0x415540
 int Replay::LoadPlayer(Actor* player) {
   if (mode_ != kPlay) {
     return 1;
@@ -27,7 +27,7 @@ int Replay::LoadPlayer(Actor* player) {
   return 1;
 }
 
-// 0x415590
+// FUNCTION: WF 0x415590
 void Replay::Close() {
   if (flags_ & kOpen) {
     switch (mode_) {
@@ -40,7 +40,7 @@ void Replay::Close() {
   flags_ &= ~kOpen;
 }
 
-// 0x4155c0
+// FUNCTION: WF 0x4155c0
 void Replay::GetInput(unsigned short* keys, unsigned short* pressed) {
   HLInpDev* pad = g_application.input->pad(0);
   unsigned short held = pad->buttons();
@@ -101,7 +101,7 @@ void Replay::GetInput(unsigned short* keys, unsigned short* pressed) {
   last_keys_ = held;
 }
 
-// 0x415720
+// FUNCTION: WF 0x415720
 int Replay::Open(int mode, const char* path) {
   Close();
   strcpy(path_, path);
@@ -110,7 +110,7 @@ int Replay::Open(int mode, const char* path) {
   return 1;
 }
 
-// 0x415790
+// FUNCTION: WF 0x415790
 int Replay::LoadHeader() {
   if (mode_ != kPlay) {
     return 1;
@@ -178,7 +178,7 @@ int Replay::LoadHeader() {
   return 1;
 }
 
-// 0x415910
+// FUNCTION: WF 0x415910
 void Replay::Start(Actor* player) {
   switch (mode_) {
     case kRecord: {
@@ -226,13 +226,13 @@ void Replay::Start(Actor* player) {
   }
 }
 
-// 0x415a90
+// FUNCTION: WF 0x415a90
 Replay::Replay() {
   mode_ = kNone;
   flags_ = 0;
 }
 
-// 0x415ac0
+// FUNCTION: WF 0x415ac0
 int Replay::IsReplayFile(const char* path) {
   File file;
   if (!file.Open(path, File::kRead)) {

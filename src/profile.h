@@ -11,6 +11,7 @@
 // A scratch buffer for texts: profile values, paths, messages.
 extern char g_text_buffer[256];  // 0x468d90
 
+// VTABLE: WF 0x451520
 class Profile {
  public:
   enum { kSectionSize = 64, kValueSize = 32 };
@@ -95,5 +96,23 @@ class Profile {
   // buffer, so long section names run into it.
   char* value_;
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x402160
+// ??1Profile@@UAE@XZ
+
+// SYNTHETIC: WF 0x402190
+// Profile::`scalar deleting destructor'
+
+// FUNCTION: WF 0x404660
+// ?GetBool@Profile@@QAEHPBDH@Z
+
+// FUNCTION: WF 0x40cd00
+// ?GetInt@Profile@@QAEHPBDH@Z
+
+// FUNCTION: WF 0x40cd50
+// ?WriteInt@Profile@@QAEXPBDH0@Z
 
 #endif  // WF_PROFILE_H_

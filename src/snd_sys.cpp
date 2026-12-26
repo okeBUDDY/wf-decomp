@@ -7,12 +7,15 @@
 #include "snd_buf.h"
 #include "snd_file_seq.h"
 
-static char kName[] = "HLSound";  // 0x45d25c
+// GLOBAL: WF 0x45d25c
+static char kName[] = "HLSound";
 
-SoundSystem* g_sound_system;  // 0x468f98
-CSndBufList* g_snd_buf_list;  // 0x468f9c
+// GLOBAL: WF 0x468f98
+SoundSystem* g_sound_system;
+// GLOBAL: WF 0x468f9c
+CSndBufList* g_snd_buf_list;
 
-// 0x408e40
+// FUNCTION: WF 0x408e40
 BOOL CALLBACK SoundSystem::EnumDeviceProc(GUID* guid, LPCSTR description,
                                           LPCSTR module, void* context) {
   IDirectSound* dsound;
@@ -23,7 +26,7 @@ BOOL CALLBACK SoundSystem::EnumDeviceProc(GUID* guid, LPCSTR description,
   return TRUE;
 }
 
-// 0x408f10
+// FUNCTION: WF 0x408f10
 void Channel::SetVolume(float volume) {
   if (volume < 0.0f) {
     volume = volume_;
@@ -40,7 +43,7 @@ void Channel::SetVolume(float volume) {
   }
 }
 
-// 0x408f90
+// FUNCTION: WF 0x408f90
 SoundSystem::SoundSystem() {
   device_ = NULL;
   app_ = NULL;
@@ -55,7 +58,7 @@ SoundSystem::SoundSystem() {
   name_ = kName;
 }
 
-// 0x409030
+// FUNCTION: WF 0x409030
 void SoundSystem::SetGroupVolume(float volume, int group) {
   EnterCriticalSection(&lock_);
   Channel* channel = head_;
@@ -80,7 +83,7 @@ void SoundSystem::SetGroupVolume(float volume, int group) {
   LeaveCriticalSection(&lock_);
 }
 
-// 0x4090e0
+// FUNCTION: WF 0x4090e0
 int SoundSystem::SetFormat(int rate, int bits, int channels) {
   format_.wFormatTag = WAVE_FORMAT_PCM;
   format_.nChannels = channels;
@@ -120,7 +123,7 @@ int SoundSystem::SetFormat(int rate, int bits, int channels) {
   return 1;
 }
 
-// 0x409240
+// FUNCTION: WF 0x409240
 int SoundSystem::EnumDevices(HLDevSet* set) {
   if (DirectSoundEnumerate(EnumDeviceProc, set) != DS_OK) {
     return 0;
@@ -128,7 +131,7 @@ int SoundSystem::EnumDevices(HLDevSet* set) {
   return set->count() != 0;
 }
 
-// 0x409270
+// FUNCTION: WF 0x409270
 int SoundThread::Run() {
   time_ = timeGetTime() * 0.001f;
   while (running_) {
@@ -150,7 +153,7 @@ int SoundThread::Run() {
   return 0;
 }
 
-// 0x409330
+// FUNCTION: WF 0x409330
 int CSndBufList::Clear() {
   if (head_ != NULL) {
     for (CSndBuf* buffer = tail_; buffer != NULL; buffer = buffer->prev_) {
@@ -163,7 +166,7 @@ int CSndBufList::Clear() {
   return 1;
 }
 
-// 0x409370
+// FUNCTION: WF 0x409370
 void Channel::Release() {
   if (buffer_ != NULL) {
     buffer_->Stop();
@@ -189,7 +192,7 @@ void Channel::Release() {
   flags_ = 0;
 }
 
-// 0x409420
+// FUNCTION: WF 0x409420
 void SoundSystem::Stop(CSndBuf* buffer, int group) {
   EnterCriticalSection(&lock_);
   Channel* channel = head_;
@@ -219,7 +222,7 @@ void SoundSystem::Stop(CSndBuf* buffer, int group) {
   LeaveCriticalSection(&lock_);
 }
 
-// 0x409500
+// FUNCTION: WF 0x409500
 int Channel::Play() {
   if (buffer_ == NULL || (system_->muted_groups_ & (1 << sound_->group()))) {
     return 1;
@@ -239,7 +242,7 @@ int Channel::Play() {
   return 1;
 }
 
-// 0x409580
+// FUNCTION: WF 0x409580
 int SoundSystem::Initialize(Application* app) {
   app_ = app;
   channel_count_ = app->sound_channels;
@@ -295,7 +298,7 @@ int SoundSystem::Initialize(Application* app) {
   return 1;
 }
 
-// 0x409810
+// FUNCTION: WF 0x409810
 void SoundSystem::Finalize() {
   Stop(NULL, -1);
   thread_.Stop();
@@ -319,9 +322,9 @@ void SoundSystem::Finalize() {
   }
 }
 
-// 0x4098e0
 // The `list` local moves the increment before the masking, and binding the
 // new count to a local reference gives the original's `or edx, edi`.
+// FUNCTION: WF 0x4098e0
 void SoundSystem::Pause() {
   if (state_ & kPaused) {
     return;
@@ -347,7 +350,7 @@ void SoundSystem::Pause() {
   state_ |= kPaused;
 }
 
-// 0x409980
+// FUNCTION: WF 0x409980
 void SoundSystem::Resume() {
   if (!(state_ & kPaused)) {
     return;
@@ -371,7 +374,7 @@ void SoundSystem::Resume() {
   state_ &= ~kPaused;
 }
 
-// 0x409a50
+// FUNCTION: WF 0x409a50
 void SoundSystem::MuteGroup(int mute, int group) {
   EnterCriticalSection(&lock_);
   Channel* channel = head_;
@@ -405,7 +408,7 @@ void SoundSystem::MuteGroup(int mute, int group) {
   LeaveCriticalSection(&lock_);
 }
 
-// 0x408cb0
+// FUNCTION: WF 0x408cb0
 int SoundSystem::CreateMixer() {
   if (dsound_ != NULL) {
     if (primary_ != NULL) {

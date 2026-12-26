@@ -76,6 +76,7 @@ struct AppSettings {
   short sound_channels;  // 0x22
 };
 
+// VTABLE: WF 0x451524
 struct Application : public Object, public AppSettings {
   enum { kMaxSystems = 16, kMaxDialogs = 16 };
 
@@ -133,5 +134,14 @@ struct Application : public Object, public AppSettings {
 // Nonzero while the time moves (see SetTimeStop()).
 extern Application g_application;  // 0x467328
 extern int g_time_moves;           // 0x45d234
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x4021e0
+// ??1Application@@UAE@XZ
+
+// SYNTHETIC: WF 0x402270
+// Application::`scalar deleting destructor'
 
 #endif  // WF_APPLICATION_H_

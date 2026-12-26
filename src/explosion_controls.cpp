@@ -21,15 +21,33 @@
 // Explosions being created by other explosions; only the outermost one
 // plays its sound. File-static: VC then knows that stores through pointers
 // do not change it, and moves its loads and stores around them.
-static int g_explosion_depth;      // 0x469048
-ActorDesc g_fragment_desc;         // 0x469014
-ActorDesc g_spark_desc;            // 0x468fe0
-ActorDesc g_shockwave_desc;        // 0x468fac
-extern EffectDesc g_smoke_effect;  // 0x45d3ac
-extern AnmData g_explosion_anim;   // 0x45d37c
-extern AnmData g_fragment_anim;    // 0x45d3a4
+// GLOBAL: WF 0x469048
+static int g_explosion_depth;
+// GLOBAL: WF 0x469014
+ActorDesc g_fragment_desc;
+// GLOBAL: WF 0x468fe0
+ActorDesc g_spark_desc;
+// GLOBAL: WF 0x468fac
+ActorDesc g_shockwave_desc;
+// Animation scripts: pattern, frames; -1 ends.
+// GLOBAL: WF 0x45d360
+static short g_explosion_script[] = {16, 3,  17, 3,  18, 3,  19,
+                                     3,  20, 3,  21, 3,  -1, 0};
+// GLOBAL: WF 0x45d37c
+AnmData g_explosion_anim = {g_pats.sys, g_explosion_script};
+// GLOBAL: WF 0x45d384
+static short g_fragment_script[] = {22, 3, 23, 3, 24, 3, 25, 3,
+                                    26, 3, 27, 3, 28, 3, -1, 0};
+// GLOBAL: WF 0x45d3a4
+AnmData g_fragment_anim = {g_pats.sys, g_fragment_script};
+// GLOBAL: WF 0x45d3ac
+EffectDesc g_smoke_effect = {
+    NULL,         0x10, 0,     1.2f, 0.5f, -0.04f,
+    10.0f,        4.0f, -0.1f, 0,    1024, {192, 192, 192, 255},
+    {0, 0, 0, 0},
+};
 
-// 0x410540
+// FUNCTION: WF 0x410540
 int PlayerExplosionControl::Initialize() {
   memset(&g_fragment_desc, 0, sizeof(g_fragment_desc));
   g_fragment_desc.color = 0xffffffff;
@@ -57,7 +75,7 @@ int PlayerExplosionControl::Initialize() {
   return 1;
 }
 
-// 0x410640
+// FUNCTION: WF 0x410640
 int PlayerExplosionControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -78,7 +96,7 @@ int PlayerExplosionControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x410930
+// FUNCTION: WF 0x410930
 int SmallExplosionControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -97,7 +115,7 @@ int SmallExplosionControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x410a00
+// FUNCTION: WF 0x410a00
 int MediumExplosionControl::OnCreate(Actor* actor, void* param) {
   actor->hit_points = 1;
   actor->team = 0;
@@ -118,7 +136,7 @@ struct LargeExplosionWork {
   short alpha;       // 0x42
 };
 
-// 0x410710
+// FUNCTION: WF 0x410710
 int LargeExplosionControl::OnMove(Actor* actor) {
   LargeExplosionWork* work = reinterpret_cast<LargeExplosionWork*>(actor->work);
   if (work->alpha > 0) {
@@ -151,7 +169,7 @@ int LargeExplosionControl::OnMove(Actor* actor) {
   return 1;
 }
 
-// 0x410a80
+// FUNCTION: WF 0x410a80
 int MediumExplosionControl::OnMove(Actor* actor) {
   switch (actor->age) {
     case 4:
@@ -185,7 +203,7 @@ int MediumExplosionControl::OnMove(Actor* actor) {
   return 1;
 }
 
-// 0x410be0
+// FUNCTION: WF 0x410be0
 int LargeExplosionControl::OnCreate(Actor* actor, void* param) {
   LargeExplosionWork* work = reinterpret_cast<LargeExplosionWork*>(actor->work);
   actor->hit_points = 1;
@@ -229,7 +247,7 @@ struct BossExplosionWork {
   short alpha;      // 0x46
 };
 
-// 0x410d50
+// FUNCTION: WF 0x410d50
 int BossExplosionControl::OnCreate(Actor* actor, void* param) {
   BossExplosionWork* work = reinterpret_cast<BossExplosionWork*>(actor->work);
   actor->hit_points = 1;
@@ -260,7 +278,7 @@ int BossExplosionControl::OnCreate(Actor* actor, void* param) {
   return 1;
 }
 
-// 0x410e70
+// FUNCTION: WF 0x410e70
 int BossExplosionControl::OnMove(Actor* actor) {
   BossExplosionWork* work = reinterpret_cast<BossExplosionWork*>(actor->work);
   switch (actor->age) {

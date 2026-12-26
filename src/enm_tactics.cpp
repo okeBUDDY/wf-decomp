@@ -3,7 +3,7 @@
 
 #include "enm_param.h"
 
-// 0x4161d0
+// FUNCTION: WF 0x4161d0
 int CEnmParam::TacticRoam(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -36,7 +36,7 @@ int CEnmParam::TacticRoam(Actor* boss) {
   return 0;
 }
 
-// 0x4162f0
+// FUNCTION: WF 0x4162f0
 int CEnmParam::TacticDashFlip(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -60,7 +60,7 @@ int CEnmParam::TacticDashFlip(Actor* boss) {
   return 0;
 }
 
-// 0x416560
+// FUNCTION: WF 0x416560
 int CEnmParam::TacticCharge(Actor* boss) {
   RunOpening(boss, 10);
   switch (tactic_program_.step) {
@@ -80,7 +80,7 @@ int CEnmParam::TacticCharge(Actor* boss) {
   return 0;
 }
 
-// 0x416630
+// FUNCTION: WF 0x416630
 int CEnmParam::TacticRearSparks(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -120,7 +120,7 @@ int CEnmParam::TacticRearSparks(Actor* boss) {
   return 0;
 }
 
-// 0x4167a0
+// FUNCTION: WF 0x4167a0
 int CEnmParam::TacticStream(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -154,7 +154,7 @@ int CEnmParam::TacticStream(Actor* boss) {
   return 0;
 }
 
-// 0x4168e0
+// FUNCTION: WF 0x4168e0
 int CEnmParam::TacticRapidFire(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -176,7 +176,7 @@ int CEnmParam::TacticRapidFire(Actor* boss) {
   return 0;
 }
 
-// 0x4169c0
+// FUNCTION: WF 0x4169c0
 int CEnmParam::TacticSpinDash(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -198,7 +198,7 @@ int CEnmParam::TacticSpinDash(Actor* boss) {
   return 0;
 }
 
-// 0x416ac0
+// FUNCTION: WF 0x416ac0
 int CEnmParam::TacticChargeRearSparks(Actor* boss) {
   RunOpening(boss, 10);
   switch (tactic_program_.step) {
@@ -243,7 +243,7 @@ int CEnmParam::TacticChargeRearSparks(Actor* boss) {
   return 0;
 }
 
-// 0x416cb0
+// FUNCTION: WF 0x416cb0
 int CEnmParam::TacticChargeFlip(Actor* boss) {
   RunOpening(boss, 10);
   switch (tactic_program_.step) {
@@ -274,7 +274,7 @@ int CEnmParam::TacticChargeFlip(Actor* boss) {
   return 0;
 }
 
-// 0x416e10
+// FUNCTION: WF 0x416e10
 int CEnmParam::TacticRepeatCharge(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -321,7 +321,7 @@ int CEnmParam::TacticRepeatCharge(Actor* boss) {
   return 0;
 }
 
-// 0x417010
+// FUNCTION: WF 0x417010
 int CEnmParam::TacticSpin(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -339,7 +339,7 @@ int CEnmParam::TacticSpin(Actor* boss) {
   return 0;
 }
 
-// 0x4170c0
+// FUNCTION: WF 0x4170c0
 int CEnmParam::TacticLastStand(Actor* boss) {
   switch (tactic_program_.step) {
     case 0:
@@ -359,7 +359,7 @@ int CEnmParam::TacticLastStand(Actor* boss) {
   return 0;
 }
 
-// 0x417430
+// FUNCTION: WF 0x417430
 int CEnmParam::TacticGlowArmor(Actor* boss) {
   switch (tactic_program_.step) {
     case 0: {
@@ -387,7 +387,7 @@ int CEnmParam::TacticGlowArmor(Actor* boss) {
   return 0;
 }
 
-// 0x417520
+// FUNCTION: WF 0x417520
 int CEnmParam::TacticTransform(Actor* boss) {
   switch (tactic_program_.step) {
     case 2:
@@ -412,7 +412,7 @@ int CEnmParam::TacticTransform(Actor* boss) {
   return 0;
 }
 
-// 0x4175d0
+// FUNCTION: WF 0x4175d0
 int CEnmParam::TacticSpinGlowSparks(Actor* boss) {
   switch (tactic_program_.step) {
     case 0: {
@@ -442,7 +442,7 @@ int CEnmParam::TacticSpinGlowSparks(Actor* boss) {
   return 0;
 }
 
-// 0x4176f0
+// FUNCTION: WF 0x4176f0
 int CEnmParam::TacticGlowRapidFire(Actor* boss) {
   switch (tactic_program_.step) {
     case 0: {
@@ -468,7 +468,7 @@ int CEnmParam::TacticGlowRapidFire(Actor* boss) {
   return 0;
 }
 
-// 0x4177e0
+// FUNCTION: WF 0x4177e0
 int CEnmParam::TacticSpinRam(Actor* boss) {
   switch (tactic_program_.step) {
     case 0: {

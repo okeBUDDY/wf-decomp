@@ -20,6 +20,7 @@ struct TLVertex {
   float tv;
 };
 
+// VTABLE: WF 0x453094
 class Sprite : public Task {
  public:
   Sprite();  // 0x41bd30
@@ -77,5 +78,11 @@ class Sprite : public Task {
   short fade_frames_;     // 0xb0, 0 while not fading
   short fade_time_;       // 0xb2
 };
+
+// Functions annotated by symbol: compiler-generated destructors and inline,
+// macro-made or ICF-folded functions, which have no line of their own.
+
+// FUNCTION: WF 0x401000
+// ?SetColor@Sprite@@QAEXHHHH@Z
 
 #endif  // WF_SPRITE_H_

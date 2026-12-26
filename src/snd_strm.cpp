@@ -4,9 +4,10 @@
 #include "snd_file_seq.h"
 #include "snd_sys.h"
 
-static char kName[] = "  CSndStrm";  // 0x45d354
+// GLOBAL: WF 0x45d354
+static char kName[] = "  CSndStrm";
 
-// 0x40f8a0
+// FUNCTION: WF 0x40f8a0
 IDirectSoundBuffer* CSndStrm::GetBuffer() {
   if (buffer_ != NULL && !(flags_ & kBufferInUse)) {
     flags_ |= kBufferInUse;
@@ -15,7 +16,7 @@ IDirectSoundBuffer* CSndStrm::GetBuffer() {
   return NULL;
 }
 
-// 0x40f8c0
+// FUNCTION: WF 0x40f8c0
 int CSndStrm::Update() {
   if (buffer_ != NULL && file_ != NULL) {
     if (flags_ & kPrefill) {
@@ -51,13 +52,13 @@ int CSndStrm::Update() {
   return 1;
 }
 
-// 0x40f9b0
+// FUNCTION: WF 0x40f9b0
 CSndStrm::CSndStrm() {
   name_ = kName;
   file_ = NULL;
 }
 
-// 0x40f9e0
+// FUNCTION: WF 0x40f9e0
 int CSndStrm::Load(const char* path, unsigned int flags, unsigned int group) {
   if (flags_ != 0) {
     Release();
@@ -89,7 +90,7 @@ int CSndStrm::Load(const char* path, unsigned int flags, unsigned int group) {
   return 1;
 }
 
-// 0x40fb00
+// FUNCTION: WF 0x40fb00
 void CSndStrm::Release() {
   if (flags_ == 0) {
     return;
@@ -114,7 +115,7 @@ void CSndStrm::Release() {
   flags_ = 0;
 }
 
-// 0x40fb90
+// FUNCTION: WF 0x40fb90
 void CSndStrm::Restore() {
   if (buffer_ == NULL || path_ == NULL) {
     return;
@@ -134,7 +135,7 @@ void CSndStrm::Restore() {
   }
 }
 
-// 0x40fc10
+// FUNCTION: WF 0x40fc10
 const char* CSndStrm::GetPath() {
   if (file_ != NULL && file_->GetName() == "CSndFileSEQ") {
     CSndFileSEQ* seq = static_cast<CSndFileSEQ*>(file_);
@@ -143,7 +144,7 @@ const char* CSndStrm::GetPath() {
   return CSndBuf::GetPath();
 }
 
-// 0x40fc50
+// FUNCTION: WF 0x40fc50
 void CSndStrm::SetLoop(int loop) {
   if (loop) {
     flags_ |= kLoop;

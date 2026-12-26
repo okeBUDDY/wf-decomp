@@ -6,14 +6,14 @@
 #include "hl_3d.h"
 #include "hl_input.h"
 
-// 0x415fe0
+// FUNCTION: WF 0x415fe0
 BackgroundGrid::BackgroundGrid() {
   app_ = NULL;
   points_ = NULL;
   enabled_ = 1;
 }
 
-// 0x415b90
+// FUNCTION: WF 0x415b90
 int BackgroundGrid::Initialize() {
   if (app_ == NULL) {
     return 0;
@@ -55,7 +55,7 @@ int BackgroundGrid::Initialize() {
   return 1;
 }
 
-// 0x416010
+// FUNCTION: WF 0x416010
 void BackgroundGrid::Finalize() {
   if (points_ != NULL) {
     free(points_);
@@ -63,7 +63,7 @@ void BackgroundGrid::Finalize() {
   points_ = NULL;
 }
 
-// 0x415e50
+// FUNCTION: WF 0x415e50
 int BackgroundGrid::IsProtected() {
   if (!(app_->frame_count & 3)) {
     unsigned short buttons = app_->input->pad(0)->buttons();
@@ -91,7 +91,7 @@ int BackgroundGrid::IsProtected() {
   return 1;
 }
 
-// 0x416030
+// FUNCTION: WF 0x416030
 void BackgroundGrid::Run() {
   app_->d3d->ClearTexture();
   app_->d3d->SetAlphaBlend(D3DBLEND_INVSRCALPHA);

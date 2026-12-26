@@ -10,7 +10,8 @@
 #include "game.h"
 
 // The order in which new weapons are added, by the most common way the
-// player destroyed parts (0x45d964).
+// player destroyed parts.
+// GLOBAL: WF 0x45d964
 short g_weapon_order[3][7] = {
     {0, 2, 1, 4, 3, 6, 5},
     {0, 1, 3, 2, 4, 6, 5},
@@ -18,17 +19,18 @@ short g_weapon_order[3][7] = {
 };
 
 // The weights of the tactics in the pick of RunBattle(); tactics from 9 on
-// have the weight of tactic 9 (0x45d990).
+// have the weight of tactic 9.
+// GLOBAL: WF 0x45d990
 char g_tactic_weights[12] = {1, 1, 1, 1, 1, 1, 3, 1, 3, 5, 0, 0};
 
-// 0x419e60
+// FUNCTION: WF 0x419e60
 CEnmParam::CEnmParam() {
   slots_ = NULL;
   records_ = NULL;
   name_ = "CEnmParam";
 }
 
-// 0x419f50
+// FUNCTION: WF 0x419f50
 void CEnmParam::Finalize() {
   if (slots_ != NULL) {
     delete[] slots_;
@@ -41,7 +43,7 @@ void CEnmParam::Finalize() {
   plan_.Release();
 }
 
-// 0x419fa0
+// FUNCTION: WF 0x419fa0
 int CEnmParam::GetParams(short* out) {
   int count = state_.weapon_count + 6;
   const EnmSideStats* side = state_.sides;
@@ -61,10 +63,10 @@ int CEnmParam::GetParams(short* out) {
   return count;
 }
 
-// 0x41a080
+// FUNCTION: WF 0x41a080
 int CEnmParam::GetResultSize() { return 360; }
 
-// 0x41a090
+// FUNCTION: WF 0x41a090
 void CEnmParam::FormatResult(char* text, int* columns, int* lines) {
   sprintf(text, "@@1STAGE %-3d                       @@0\n\n", g_global.stage);
   text += strlen(text);
@@ -89,7 +91,7 @@ void CEnmParam::FormatResult(char* text, int* columns, int* lines) {
   *lines = count + 4;
 }
 
-// 0x41a190
+// FUNCTION: WF 0x41a190
 void CEnmParam::CountKill(EnmSlot* slot, int side) {
   slot->flags |= 2;
   const EnmPlanPart* part = slot->part;
@@ -127,7 +129,7 @@ void CEnmParam::CountKill(EnmSlot* slot, int side) {
   slot->hits = 0;
 }
 
-// 0x41a2a0
+// FUNCTION: WF 0x41a2a0
 EnmSlot* CEnmParam::AllocSlot(unsigned int code, int kind) {
   if (slot_count_ >= slot_capacity_) {
     return NULL;
@@ -169,7 +171,7 @@ EnmSlot* CEnmParam::AllocSlot(unsigned int code, int kind) {
   return NULL;
 }
 
-// 0x41a3a0
+// FUNCTION: WF 0x41a3a0
 void CEnmParam::ChooseWeapon(EnmSlot* slot, EnmSlot* parent) {
   unsigned int mask = slot->part->flags & state_.weapon_mask;
   if ((mask & (0x10000 << slot->weapon)) && (slot->flags & 4)) {
@@ -212,7 +214,7 @@ void CEnmParam::ChooseWeapon(EnmSlot* slot, EnmSlot* parent) {
   slot->power = power;
 }
 
-// 0x41a4c0
+// FUNCTION: WF 0x41a4c0
 void CEnmParam::LogDestroy(EnmSlot* slot, int chain, int rapid) {
   if (record_count_ < record_capacity_) {
     EnmDestroyRecord* record = &records_[record_count_];
@@ -235,7 +237,7 @@ void CEnmParam::LogDestroy(EnmSlot* slot, int chain, int rapid) {
   }
 }
 
-// 0x41a5b0
+// FUNCTION: WF 0x41a5b0
 int CEnmParam::Save(File* file) {
   if (!file->WriteExact(&slot_count_, 4)) {
     return 0;
@@ -252,7 +254,7 @@ int CEnmParam::Save(File* file) {
   return 1;
 }
 
-// 0x41a660
+// FUNCTION: WF 0x41a660
 int CEnmParam::Load(File* file) {
   if (!file->ReadExact(&slot_count_, 4)) {
     return 0;
@@ -274,12 +276,12 @@ int CEnmParam::Load(File* file) {
   return 1;
 }
 
-// 0x41a820
 // Matching notes: the two early returns (each counting the part) give the
 // original's registers and its shared ChooseWeapon() call; the `short`
 // option counts put `mode` in ecx; `++count` after each call keeps the push
 // of the kind first; building the child codes in the `code` parameter makes
 // VC copy the count first for `|` (it copies the later-defined operand).
+// FUNCTION: WF 0x41a820
 void CEnmParam::Grow(EnmSlot* parent, unsigned int code, int kind) {
   EnmSlot* slot = FindSlot(code);
   if (slot == NULL) {
@@ -346,9 +348,9 @@ void CEnmParam::Grow(EnmSlot* parent, unsigned int code, int kind) {
   }
 }
 
-// 0x41aa60
 // The slot's power is clamped in place, not with AddClamped(): the original
 // loads slot->flags before adding to the power.
+// FUNCTION: WF 0x41aa60
 void CEnmParam::OnActorDestroyed(Actor* source, Actor* actor) {
   if (actor->id != 1) {
     return;
@@ -371,8 +373,8 @@ void CEnmParam::OnActorDestroyed(Actor* source, Actor* actor) {
   ++g_enm_param.deaths_;
 }
 
-// 0x41a730
 // The loop's own return keeps the empty-log return out of line.
+// FUNCTION: WF 0x41a730
 int CEnmParam::CountDestroyed(int count, unsigned int* kinds, int unique,
                               int all) {
   EnmDestroyRecord* record = records_;
@@ -417,7 +419,7 @@ int CEnmParam::CountDestroyed(int count, unsigned int* kinds, int unique,
   return count;
 }
 
-// 0x41ab20
+// FUNCTION: WF 0x41ab20
 int CEnmParam::Initialize(Application* app) {
   slot_capacity_ = 0x80;
   record_capacity_ = 0x101;
@@ -451,10 +453,10 @@ void CEnmParam::AddTactic(int id) {
   }
 }
 
-// 0x41abc0
 // `travel` is used twice (through __min), so VC computes it before `rate`
 // and spills `rate` across the _ftol; `count` after `rate` keeps `rate` out
 // of the dead `score` slot.
+// FUNCTION: WF 0x41abc0
 void CEnmParam::Plan(int score) {
   if (player_samples_ < 1) {
     player_samples_ = 1;
@@ -662,7 +664,7 @@ void CEnmParam::Plan(int score) {
   ChooseTitle();
 }
 
-// 0x41b5b0
+// FUNCTION: WF 0x41b5b0
 void CEnmParam::Reset() {
   memset(&state_, 0, sizeof(state_));
   state_.color = 0xff00ff00;

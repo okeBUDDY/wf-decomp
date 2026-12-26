@@ -3,7 +3,7 @@
 
 #include <math.h>
 
-// 0x402370
+// FUNCTION: WF 0x402370
 void TransformPoint(D3DTLVERTEX* out, const Transform* transform,
                     const D3DVECTOR* point) {
   g_vector_work->point.x = transform->m[0][0] * point->x +
@@ -15,7 +15,7 @@ void TransformPoint(D3DTLVERTEX* out, const Transform* transform,
   out->sz = point->z;
 }
 
-// 0x402550
+// FUNCTION: WF 0x402550
 void RotateTransformX(Transform* transform, float radians) {
   SetIdentity(&g_matrix_work->rotation);
   g_matrix_work->rotation.m[1][2] = static_cast<float>(sin(radians));
@@ -25,7 +25,7 @@ void RotateTransformX(Transform* transform, float radians) {
   MultiplyTransform(transform, &g_matrix_work->rotation, transform);
 }
 
-// 0x4025e0
+// FUNCTION: WF 0x4025e0
 void RotateTransformY(Transform* transform, float radians) {
   SetIdentity(&g_matrix_work->rotation);
   g_matrix_work->rotation.m[2][0] = static_cast<float>(sin(radians));
@@ -35,7 +35,7 @@ void RotateTransformY(Transform* transform, float radians) {
   MultiplyTransform(transform, &g_matrix_work->rotation, transform);
 }
 
-// 0x402670
+// FUNCTION: WF 0x402670
 void RotateTransformZ(Transform* transform, float radians) {
   SetIdentity(&g_matrix_work->rotation);
   g_matrix_work->rotation.m[0][1] = static_cast<float>(sin(radians));
