@@ -22,6 +22,7 @@ import json
 import os
 import struct
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 from coffwriter import IMAGE_REL_I386_DIR32, IMAGE_REL_I386_REL32, ObjectWriter, Section, section_flags
 from gensyms import read_symbols
@@ -297,8 +298,9 @@ def main():
     matched_stubs = set()
     report = []
     mirror_sources()
-    for src in srcs:
-        obj = compile_source(src)
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        objs = list(pool.map(compile_source, srcs))
+    for src, obj in zip(srcs, objs):
         coff = Coff(open(obj, "rb").read(), obj)
         coff.symlist_by_index = {y["index"]: y for y in coff.symlist}
         found = []
