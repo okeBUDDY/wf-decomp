@@ -20,8 +20,8 @@ void HLCamera::Run() {
           target_.z);
   d3d_->app_->screen->Print(0, bottom - 48, g_text_buffer, 0xffffff, NULL, 16,
                             0, 0, NULL);
-  sprintf(g_text_buffer, "Rot (%8.2f,%8.2f,%8.2f)", rotation_.x * 57.29578f,
-          rotation_.y * 57.29578f, rotation_.z * 57.29578f);
+  sprintf(g_text_buffer, "Rot (%8.2f,%8.2f,%8.2f)", rotation_.x * 57.295776f,
+          rotation_.y * 57.295776f, rotation_.z * 57.295776f);
   d3d_->app_->screen->Print(0, bottom - 32, g_text_buffer, 0xffffff, NULL, 16,
                             0, 0, NULL);
   sprintf(g_text_buffer, "Dist = %8.2f", distance_);

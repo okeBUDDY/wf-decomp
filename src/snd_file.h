@@ -20,7 +20,14 @@ class CSndFile {
   virtual const char* GetName() = 0;
   // Opens `path` (from data.bin unless `from_disk`) and fills `format`.
   virtual int Open(const char* path, WAVEFORMATEX* format, int from_disk) = 0;
-  virtual void Close() = 0;
+  // 0x40e050
+  virtual void Close() {
+    if (file_ != NULL) {
+      file_->Close();
+      delete file_;
+      file_ = NULL;
+    }
+  }
   // Decodes up to `size` bytes; returns the number of bytes read.
   virtual int Read(void* buffer, int size) = 0;
   // Moves to byte `position` of the PCM data.
@@ -50,14 +57,6 @@ class CSndFileWAV : public CSndFile {
   virtual const char* GetName() { return "CSndFileWAV"; }
   virtual int Open(const char* path, WAVEFORMATEX* format,
                    int from_disk);  // 0x40f390
-  // 0x40e050
-  virtual void Close() {
-    if (file_ != NULL) {
-      file_->Close();
-      delete file_;
-      file_ = NULL;
-    }
-  }
   // 0x40e090
   virtual int Read(void* buffer, int size) { return file_->Read(buffer, size); }
   // 0x40e0a0

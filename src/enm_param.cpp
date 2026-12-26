@@ -565,13 +565,13 @@ void CEnmParam::Plan(int score) {
         side->progress = side->wide_kills * 100 /
                          (plan_.kind_counts_[1] + plan_.kind_counts_[4]);
         break;
-      case 3:
+      case 4:
         side->progress =
             (side->rapid_kills + side->wide_kills + side->attack_kills) * 100 /
             (plan_.kind_counts_[5] + plan_.kind_counts_[1] +
              plan_.kind_counts_[0]);
         break;
-      case 4:
+      case 3:
         side->progress = (side->attack_kills + side->wide_kills) * 100 /
                          (plan_.kind_counts_[0] + plan_.kind_counts_[1] +
                           plan_.kind_counts_[3] + plan_.kind_counts_[4]);
