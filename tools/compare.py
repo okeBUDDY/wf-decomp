@@ -11,8 +11,9 @@ then compared with the original bytes:
     no known address (EH handlers, funclets, string literals, ...) are only
     masked, and are reported as "unchecked".
 
-For objdiff, a target object holding the original bytes of the same functions
-is written to build/target/<src>.obj, and objdiff.json is (re)generated.
+The matches go to build/matched*.json: tools/mkblobs.py links those functions
+from the compiled objects. For a diff of one function use reccmp (see the
+README, "Comparing with reccmp").
 
 usage: compare.py [-v] [src/foo.cpp ...]
 """
@@ -24,25 +25,16 @@ import struct
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from coffwriter import IMAGE_REL_I386_DIR32, IMAGE_REL_I386_REL32, ObjectWriter, Section, section_flags
+from coffwriter import IMAGE_REL_I386_DIR32, IMAGE_REL_I386_REL32
 from gensyms import read_symbols
-from mkblobs import Resolver
 from splits import load_splits
 from wfcommon import BUILD, ORIG_EXE, PE, ROOT, VC71, Coff, run_wine, vc71_env, winpath
 
 CFLAGS = ["/nologo", "/c", "/O2", "/GX", "/GS", "/W3"]
 
-
-def cflags_for(src):
-    """CFLAGS plus WF_EXTRA_CFLAGS (for flag experiments, such as the per-file
-    sweeps described in the README)."""
-    return CFLAGS + os.environ.get("WF_EXTRA_CFLAGS", "").split()
-
-
 # Third-party headers (unpacked by tools/build_libs.py).
 LIB_INCLUDES = ["libogg-1.0/include", "libvorbis-1.0/include", "zlib-1.1.4", "libpng-1.2.5"]
 OBJDIR = os.path.join(BUILD, "obj", "src")
-TARGETDIR = os.path.join(BUILD, "target")
 
 
 # The sources are UTF-8. cl gets a Shift-JIS (cp932) copy of src/ in
@@ -97,7 +89,7 @@ def compile_source(src):
     if not os.path.exists(sjis):
         raise SystemExit(f"{src}: not under src/")
     incs = [SJIS_DIR] + [os.path.join(BUILD, "lib", "src", d) for d in LIB_INCLUDES]
-    args = cflags_for(src) + ["/I" + winpath(i) for i in incs] + ["/Fo" + winpath(obj), winpath(sjis)]
+    args = CFLAGS + ["/I" + winpath(i) for i in incs] + ["/Fo" + winpath(obj), winpath(sjis)]
     env = dict(vc71_env(), **CL_LOCALE)
     rc, out = run_wine(f"{VC71}/bin/cl.exe", args, env, check=False)
     out = re.sub(re.escape(winpath(SJIS_DIR)), winpath(SRC_DIR).replace("\\", "\\\\"), out,
@@ -248,35 +240,6 @@ def match_stubs(cmp, coff, stubs, matched_stubs):
                         break
 
 
-def write_target(path, coff, matched, pe, res):
-    """Object with the original bytes of the functions in `matched`."""
-    w = ObjectWriter()
-    for name, addr, size in matched:
-        sec = w.add_section(Section(".text", bytearray(pe.read(addr, size)), section_flags(".text", 16)))
-        w.define(name, sec, 0, func=True)
-        for at, kind, t in res.relocs_in(addr, addr + size):
-            tname, addend = res.resolve(t)
-            if addend is None:
-                continue
-            off = at - addr
-            if kind == "dir32":
-                sec.data[off:off + 4] = (addend & 0xFFFFFFFF).to_bytes(4, "little")
-                sec.relocs.append((off, tname, IMAGE_REL_I386_DIR32))
-            else:
-                sec.data[off:off + 4] = (addend & 0xFFFFFFFF).to_bytes(4, "little")
-                sec.relocs.append((off, tname, IMAGE_REL_I386_REL32))
-    open(path, "wb").write(w.build())
-
-
-class RelocIndex(Resolver):
-    def __init__(self, splits, syms, an):
-        super().__init__(splits, syms)
-        self.relocs = sorted(an["relocs"])
-
-    def relocs_in(self, lo, hi):
-        return [r for r in self.relocs if lo <= r[0] and r[0] + 4 <= hi]
-
-
 VERBOSE = "-v" in sys.argv
 
 
@@ -285,10 +248,6 @@ def main():
     srcs = [a for a in sys.argv[1:] if not a.startswith("-")]
     srcs = srcs or sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True))
     cmp = Comparer()
-    an = json.load(open(os.path.join(BUILD, "analysis.json")))
-    res = RelocIndex(load_splits(), cmp.syms, an)
-    os.makedirs(TARGETDIR, exist_ok=True)
-    units = []
     seen, matched = set(), set()
     matched_obj = {}  # address -> object holding a matching copy
     splits = load_splits()
@@ -303,7 +262,6 @@ def main():
     for src, obj in zip(srcs, objs):
         coff = Coff(open(obj, "rb").read(), obj)
         coff.symlist_by_index = {y["index"]: y for y in coff.symlist}
-        found = []
         for name, sec in functions(coff):
             if name.startswith("$"):  # EH funclet (text$x), static label
                 continue
@@ -320,13 +278,7 @@ def main():
             if ok and unchecked:
                 status += f" ({unchecked} relocs unchecked)"
             report.append((os.path.basename(src), name, addr, status, notes))
-            found.append((name, addr, cmp.syms[addr]["size"]))
         match_stubs(cmp, coff, stubs, matched_stubs)
-        unit = os.path.splitext(os.path.relpath(src, os.path.join(ROOT, "src")))[0].replace(os.sep, "/")
-        target = os.path.join(TARGETDIR, unit.replace("/", "_") + ".obj")
-        write_target(target, coff, found, cmp.pe, res)
-        units.append(dict(name=unit, target_path=os.path.relpath(target, ROOT),
-                          base_path=os.path.relpath(obj, ROOT)))
     for srcname, name, addr, status, notes in report:
         loc = f"{addr:08x}" if addr is not None else "--------"
         print(f"{loc}  {status:<28} {srcname:<16} {name}")
@@ -341,14 +293,6 @@ def main():
           f"{total_match}/{len(game_funcs)} game functions "
           f"({100.0 * matched_bytes / game_bytes:.2f}% of {game_bytes} code bytes) matched; "
           f"EH stubs {len(matched_stubs)}/{len(stubs)}")
-    cfg = {
-        "min_version": "2.0.0",
-        "build_target": False,
-        "build_base": False,  # run tools/compare.py, which also compiles
-        "watch_patterns": ["src/**/*.cpp", "src/**/*.h"],
-        "units": units,
-    }
-    json.dump(cfg, open(os.path.join(ROOT, "objdiff.json"), "w"), indent=2)
     json.dump(sorted(matched), open(os.path.join(BUILD, "matched.json"), "w"))
     json.dump(sorted(matched_stubs), open(os.path.join(BUILD, "matched_stubs.json"), "w"))
     # A function emitted by several sources (an inline or implicit member)

@@ -24,8 +24,7 @@ byte-identical to the original except for the link timestamp, which the optional
 stamp restores (see [Remaining differences](#remaining-differences-of-buildwfexe)):
 
 * All 678 game functions match byte for byte, and so do the 151 compiler-generated EH stubs;
-  the relinked exe takes every game function from the compiled source (`tools/compare.py`,
-  `objdiff.json`).
+  the relinked exe takes every game function from the compiled source (`tools/compare.py`).
 * All 361 identified library functions (libogg 1.0, libvorbis 1.0, zlib 1.1.4,
   libpng 1.2.5) are rebuilt from source and match byte for byte.
 * The exe is relinked with the original LINK from game "blob" objects, the rebuilt
@@ -73,7 +72,6 @@ to verify the result. Never commit `wf.exe`, `data.bin` or toolchain binaries.
 
 ```
 python3 tools/build_libs.py        # libraries -> build/lib/*.lib (VC7.0)
-python3 tools/libcheck.py          # compare library functions with the exe
 python3 tools/analyze.py           # recursive-descent analysis -> build/analysis.json
 python3 tools/shared_comdats.py    # config/comdats.txt
 python3 tools/compare.py           # compile src/, per-function match report
@@ -463,9 +461,7 @@ Compiler behaviour that the source depends on:
 * Loop shape changes register choice: `CSndFileSEQ::Read` is a `for (;;)` with the read at the
   top, not a read before a `while`. A loop inside `if (n > 0) { ...; return x; }` keeps the
   empty-case return out of line (`CEnmParam::CountDestroyed`).
-* `tools/permuter/` runs decomp-permuter on one function (see its README); inline the
-  helpers the function calls by hand in `base.c` first. `ScoreTable::Insert` writes
-  `FindRank()`'s search out in place.
+* `ScoreTable::Insert` writes `FindRank()`'s search out in place.
 * `if (!a() || !b()) return 0;` and `if (a() && b()) { ... }` compile to the same code, but
   separate `if (!a()) return 0; if (!b()) return 0;` statements place the shared `return 0`
   block differently (`CEnmParam::Save`/`Load`, `CSndFileOGG::Open`,
@@ -653,5 +649,3 @@ Compiler behaviour that the source depends on:
   come later in link order, so a COMDAT would sit in a later object); the `HLImage`
   constructor, `Load` and `Release` live in `hl_image.cpp`'s objects; `Object::Log` is out
   of line in `object.cpp` (obj09).
-* `tools/fas.py --print` compiles a probe TU with `/FAs` in about a second, which answers
-  register and slot questions quickly.
