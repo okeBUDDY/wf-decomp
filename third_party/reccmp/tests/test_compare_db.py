@@ -651,3 +651,13 @@ def test_independent_sets(db: EntityDb):
     ent = db.get(ImageId.RECOMP, 200)
     assert ent is not None
     assert ent.get("name") == "test"
+
+
+def test_batch_match_repeat_pair(db: EntityDb, caplog: pytest.LogCaptureFixture):
+    """Should not warn if the same pair is used twice. This is not a collision."""
+    with db.batch() as batch:
+        batch.match(100, 200)
+        batch.match(100, 200)
+
+    assert db.get_one_match(100) is not None
+    assert not caplog.records

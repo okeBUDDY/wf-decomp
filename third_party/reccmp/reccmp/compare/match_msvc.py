@@ -30,6 +30,13 @@ class EntityIndex:
     def count(self, key: str) -> int:
         return len(self._dict.get(key, []))
 
+    def discard(self, key: str, value: int):
+        """Remove one address of the given key."""
+        if value in self._dict.get(key, []):
+            self._dict[key].remove(value)
+            if len(self._dict[key]) == 0:
+                del self._dict[key]
+
     def pop(self, key: str) -> int:
         value = self._dict[key].pop(0)
         if len(self._dict[key]) == 0:
@@ -53,12 +60,12 @@ def match_symbols(
         if not symbol:
             continue
 
-        # Truncate symbol to 255 chars for older MSVC. See also: Warning C4786.
-        if truncate:
-            symbol = symbol[:255]
-
         assert ent.recomp_addr is not None
-        symbol_index.add(symbol, ent.recomp_addr)
+
+        # The linker may have folded several symbols into this address.
+        for alias in ent.get("symbol_aliases") or [symbol]:
+            # Truncate symbol to 255 chars for older MSVC. See also: Warning C4786.
+            symbol_index.add(alias[:255] if truncate else alias, ent.recomp_addr)
 
     with db.batch() as batch:
         for ent in db.unmatched(ImageId.ORIG):
@@ -93,6 +100,44 @@ def match_symbols(
                 )
 
 
+def reserve_same_module(
+    db: EntityDb,
+    name_index: EntityIndex,
+    recomp_modules: dict[int, str | None],
+    entity_type: EntityType,
+) -> dict[int, int]:
+    """Functions and variables with internal linkage may reuse a name in several files.
+    If the name alone is ambiguous, prefer the one from the annotated source file.
+    Returns a map of orig to recomp addresses. These are removed from the name index
+    so that no other entity with the same name can take them."""
+    same_module: dict[int, int] = {}
+    for ent in db.unmatched(ImageId.ORIG):
+        name = ent.get("name")
+        module = ent.get("module")
+        if (
+            ent.get("type") != entity_type
+            or ent.get("static_var")
+            or not name
+            or not module
+            or name_index.count(name) < 2
+        ):
+            continue
+
+        candidates = [
+            addr for addr in name_index.get(name) if recomp_modules.get(addr) == module
+        ]
+        if len(candidates) == 1:
+            assert ent.orig_addr is not None
+            same_module[ent.orig_addr] = candidates[0]
+
+    for orig_addr, recomp_addr in same_module.items():
+        orig_ent = db.get(ImageId.ORIG, orig_addr)
+        assert orig_ent is not None
+        name_index.discard(str(orig_ent.get("name")), recomp_addr)
+
+    return same_module
+
+
 def match_functions(
     db: EntityDb,
     report: ReccmpReportProtocol = reccmp_report_nop,
@@ -103,6 +148,7 @@ def match_functions(
     recomp_symbols: dict[int, str] = {}
 
     name_index = EntityIndex()
+    recomp_modules: dict[int, str | None] = {}
 
     # TODO: We allow a match if entity_type is null.
     # This can be removed if we can more confidently declare a symbol is a function
@@ -116,12 +162,14 @@ def match_functions(
         if not name:
             continue
 
-        # Truncate function name to 255 chars for older MSVC. See also: Warning C4786.
-        if truncate:
-            name = name[:255]
-
         assert ent.recomp_addr is not None
-        name_index.add(name, ent.recomp_addr)
+
+        # The linker may have folded several functions into this address.
+        for alias in ent.get("name_aliases") or [name]:
+            # Truncate function name to 255 chars for older MSVC. See also: Warning C4786.
+            name_index.add(alias[:255] if truncate else alias, ent.recomp_addr)
+
+        recomp_modules[ent.recomp_addr] = ent.get("module")
 
         # Get the symbol for the error message later.
         if symbol is not None:
@@ -131,6 +179,10 @@ def match_functions(
     # If the name list contained multiple addresses at the start,
     # we should report even for the last address in the list.
     non_unique_names = set()
+
+    same_module = reserve_same_module(
+        db, name_index, recomp_modules, EntityType.FUNCTION
+    )
 
     with db.batch() as batch:
         for ent in db.unmatched(ImageId.ORIG):
@@ -142,6 +194,10 @@ def match_functions(
                 continue
 
             assert ent.orig_addr is not None
+
+            if ent.orig_addr in same_module:
+                batch.match(ent.orig_addr, same_module[ent.orig_addr])
+                continue
 
             # Repeat the truncate for our match search
             if truncate:
@@ -228,7 +284,8 @@ def match_vtables(db: EntityDb, report: ReccmpReportProtocol = reccmp_report_nop
             continue
 
         assert ent.recomp_addr is not None
-        vtable_name_index.add(name, ent.recomp_addr)
+        for alias in ent.get("name_aliases") or [name]:
+            vtable_name_index.add(alias, ent.recomp_addr)
 
     with db.batch() as batch:
         for ent in db.unmatched(ImageId.ORIG):
@@ -324,6 +381,7 @@ def match_static_variables(
 
 def match_variables(db: EntityDb, report: ReccmpReportProtocol = reccmp_report_nop):
     var_name_index = EntityIndex()
+    recomp_modules: dict[int, str | None] = {}
 
     # TODO: We allow a match if entity_type is null.
     # This can be removed if we can more confidently declare a symbol is a variable
@@ -341,6 +399,11 @@ def match_variables(db: EntityDb, report: ReccmpReportProtocol = reccmp_report_n
 
         assert ent.recomp_addr is not None
         var_name_index.add(name, ent.recomp_addr)
+        recomp_modules[ent.recomp_addr] = ent.get("module")
+
+    same_module = reserve_same_module(
+        db, var_name_index, recomp_modules, EntityType.DATA
+    )
 
     with db.batch() as batch:
         for ent in db.unmatched(ImageId.ORIG):
@@ -356,7 +419,9 @@ def match_variables(db: EntityDb, report: ReccmpReportProtocol = reccmp_report_n
 
             assert ent.orig_addr is not None
 
-            if name in var_name_index:
+            if ent.orig_addr in same_module:
+                batch.match(ent.orig_addr, same_module[ent.orig_addr])
+            elif name in var_name_index:
                 recomp_addr = var_name_index.pop(name)
                 batch.match(ent.orig_addr, recomp_addr)
             else:

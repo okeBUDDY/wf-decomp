@@ -775,3 +775,32 @@ def test_line_after_pinned_line(
         (0x400, "mov dword ptr [ebp + 8], 1 \t(test.cpp:4, pinned)"),
         (0x407, "mov dword ptr [ebp + 0xc], 2 \t(test.cpp:5)"),
     ]
+
+
+@pytest.mark.parametrize("recomp_end, ratio", ((0x820, 1.0), (0x830, 0.0)))
+def test_end_of_array(
+    db: EntityDb,
+    lines_db: LinesDb,
+    report: ReccmpReportProtocol,
+    recomp_end: int,
+    ratio: float,
+):
+    """Both functions use the address after an array, where each binary has a different
+    variable. This is a match only if the address is the end of the array in both."""
+    with db.batch() as batch:
+        batch.set(ImageId.ORIG, 0x700, name="array", type=EntityType.DATA, size=0x20)
+        batch.set(ImageId.RECOMP, 0x800, size=0x20)
+        batch.match(0x700, 0x800)
+        batch.set(ImageId.ORIG, 0x720, name="after", type=EntityType.DATA, size=4)
+        batch.set(ImageId.RECOMP, recomp_end, name="b", type=EntityType.DATA, size=4)
+
+    # cmp esi, imm32
+    result = compare_functions(
+        db,
+        lines_db,
+        b"\x81\xfe" + (0x720).to_bytes(4, "little"),
+        b"\x81\xfe" + recomp_end.to_bytes(4, "little"),
+        report,
+        is_relocated_addr=lambda _: True,
+    )
+    assert result.match_ratio == ratio

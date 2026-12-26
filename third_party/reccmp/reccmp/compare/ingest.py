@@ -3,6 +3,7 @@ These functions load the entity and type databases with information from code an
 """
 
 import logging
+from pathlib import PurePath, PureWindowsPath
 from typing import Iterable
 from collections.abc import Sequence
 from reccmp.formats.exceptions import (
@@ -88,6 +89,21 @@ def load_cvdump(cvdump_analysis: CvdumpAnalysis, db: EntityDb, recomp_bin: PEIma
                     symbol=sym.decorated_name,
                     size=sym.size(),
                 )
+
+                if len(sym.symbol_aliases) > 1:
+                    batch.set(
+                        ImageId.RECOMP, sym.addr, symbol_aliases=sym.symbol_aliases
+                    )
+
+                if len(sym.name_aliases) > 1:
+                    batch.set(ImageId.RECOMP, sym.addr, name_aliases=sym.name_aliases)
+
+                if sym.module is not None:
+                    batch.set(
+                        ImageId.RECOMP,
+                        sym.addr,
+                        module=PureWindowsPath(sym.module).stem.lower(),
+                    )
 
                 # Set the cvdump type key so it can be referenced later.
                 if sym.node_type == EntityType.DATA and sym.data_type is not None:
@@ -190,8 +206,21 @@ def load_markers(
             else:
                 batch.set(ImageId.ORIG, fun.offset, name=fun.name)
 
+            if fun.filename is not None:
+                batch.set(
+                    ImageId.ORIG,
+                    fun.offset,
+                    module=PurePath(fun.filename).stem.lower(),
+                )
+
         for var in codebase.iter_variables():
             batch.set(ImageId.ORIG, var.offset, name=var.name, type=EntityType.DATA)
+            if var.filename is not None:
+                batch.set(
+                    ImageId.ORIG,
+                    var.offset,
+                    module=PurePath(var.filename).stem.lower(),
+                )
             if var.is_static and var.parent_function is not None:
                 batch.set(
                     ImageId.ORIG,

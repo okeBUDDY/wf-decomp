@@ -2,8 +2,9 @@
 
 import re
 import string
-from dataclasses import dataclass
-from typing import Iterable
+from bisect import bisect_right
+from dataclasses import dataclass, field
+from typing import Callable, Iterable
 from pathlib import PureWindowsPath
 from reccmp.formats import Image
 from reccmp.formats.exceptions import InvalidVirtualAddressError, SectionNotFoundError
@@ -96,13 +97,36 @@ class CvdumpNode:
     static_fn_var: bool = False
     # The address of the function where the static variable is declared, if known.
     parent_function: int | None = None
+    # Every decorated and friendly name at this address, in the order found.
+    # There are several if the linker folded identical COMDATs (/OPT:ICF) or
+    # if the compiler emits an alias. (e.g. ??_E for a scalar ??_G)
+    symbol_aliases: list[str] = field(default_factory=list)
+    name_aliases: list[str] = field(default_factory=list)
+    # Name of the object file that this symbol comes from, if known.
+    module: str | None = None
+    # Made-up name for a function or variable of a library that has no symbol.
+    placeholder_name: str | None = None
+
+    def add_name_alias(self, name: str):
+        if name not in self.name_aliases:
+            self.name_aliases.append(name)
 
     def set_decorated(self, name: str):
+        if name not in self.symbol_aliases:
+            self.symbol_aliases.append(name)
+
+        # A float constant may be folded with a string that has the same bytes,
+        # e.g. 0.0f and L"\0". The analysis of the orig binary finds floats
+        # by the instructions that use them, so prefer the float here too.
+        if self.node_type == EntityType.FLOAT and name.startswith("??_C@"):
+            return
+
         self.decorated_name = name
 
         if self.decorated_name.startswith("??_7"):
             self.node_type = EntityType.VTABLE
             self.friendly_name = demangle_vtable(self.decorated_name)
+            self.add_name_alias(self.friendly_name)
 
         elif self.decorated_name.startswith("??_8"):
             # This is the `vbtable' symbol for virtual inheritance.
@@ -132,11 +156,7 @@ class CvdumpNode:
     def name(self) -> str | None:
         """Prefer "friendly" name if we have it.
         This is what we have been using to match functions."""
-        return (
-            self.friendly_name
-            if self.friendly_name is not None
-            else self.decorated_name
-        )
+        return self.friendly_name or self.decorated_name or self.placeholder_name
 
     def size(self) -> int | None:
         if self.confirmed_size is not None:
@@ -198,6 +218,7 @@ class CvdumpAnalysis:
         truncation, which matches the old behavior."""
         return self.parser.is_16bit_type_pool is not False
 
+    # pylint: disable-next=too-many-statements
     def __init__(self, parser: CvdumpParser, image: Image):
         """Read in as much information as we have from the parser.
         The more sections we have, the better our information will be."""
@@ -286,6 +307,7 @@ class CvdumpAnalysis:
 
         self.lines = parser.lines
 
+        # Folded functions each have their own S_LPROC32 or S_GPROC32 leaf.
         for sym in parser.symbols:
             func_key = get_addr(sym.section, sym.offset)
             if func_key is None:
@@ -301,6 +323,7 @@ class CvdumpAnalysis:
                 ):
                     continue
                 self._function_symbols[func_key] = sym
+                node_dict[func_key].add_name_alias(sym.name)
                 node_dict[func_key].friendly_name = sym.name
                 node_dict[func_key].confirmed_size = sym.size
                 node_dict[func_key].node_type = EntityType.FUNCTION
@@ -329,6 +352,8 @@ class CvdumpAnalysis:
             v for _, v in dict(sorted(node_dict.items())).items()
         ]
         self._estimate_size()
+        self._set_modules(get_addr)
+        self._name_library_contributions(get_addr)
 
     @property
     def types(self) -> TypesDb:
@@ -337,6 +362,50 @@ class CvdumpAnalysis:
     def get_function_symbol(self, addr: int) -> SymbolsEntry | None:
         """The S_GPROC32 or S_LPROC32 entry for the function at this address."""
         return self._function_symbols.get(addr)
+
+    def _set_modules(self, get_addr: Callable[[int, int], int | None]):
+        """Find the object file for each node using the SECTION CONTRIBUTIONS.
+        Variables usually share the contribution of the whole data section."""
+        objs = {mod.id: mod.obj for mod in self.parser.modules}
+        ranges = []
+        for ref in self.parser.sizerefs:
+            start = get_addr(ref.section, ref.offset)
+            if start is not None and ref.module in objs:
+                ranges.append((start, start + ref.size, objs[ref.module]))
+
+        ranges.sort()
+        starts = [start for start, _, __ in ranges]
+        for node in self.nodes:
+            i = bisect_right(starts, node.addr) - 1
+            if i >= 0 and node.addr < ranges[i][1]:
+                node.module = ranges[i][2]
+
+    def _name_library_contributions(self, get_addr: Callable[[int, int], int | None]):
+        """Static functions and variables of a library without debug info have no
+        symbol, but SECTION CONTRIBUTIONS has a checksum for each one that was in its
+        own section. Use this to make up a name, so that we find the same one in
+        another binary that is linked with the same library.
+
+        The section may have functions or variables. We do not know which, because
+        data can be in a code section."""
+        modules = {mod.id: mod for mod in self.parser.modules if mod.lib}
+        nodes = {node.addr: node for node in self.nodes}
+
+        for ref in self.parser.sizerefs:
+            module = modules.get(ref.module)
+            node = nodes.get(get_addr(ref.section, ref.offset) or 0)
+            if (
+                module is not None
+                and node is not None
+                and node.name() is None
+                and node.node_type is None
+                and ref.data_crc != 0
+            ):
+                # Not the name of the object file: if the linker folded the same
+                # function from two of them, either one may be left.
+                lib = PureWindowsPath(module.lib).name.lower()
+                node.placeholder_name = f"{lib}#{ref.data_crc:08x}"
+                node.confirmed_size = ref.size
 
     def _estimate_size(self):
         """Get the distance between one section:offset value and the next one

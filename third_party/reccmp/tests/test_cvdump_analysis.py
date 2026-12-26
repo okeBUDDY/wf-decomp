@@ -2,7 +2,7 @@ from textwrap import dedent
 import pytest
 from reccmp.formats import PEImage
 from reccmp.types import EntityType
-from reccmp.cvdump.parser import CvdumpParser
+from reccmp.cvdump.parser import CvdumpParser, ModuleEntry, SizeRefEntry
 from reccmp.cvdump.symbols import SymbolsEntry
 from reccmp.cvdump.analysis import (
     CvdumpAnalysis,
@@ -211,3 +211,58 @@ def test_variable_in_publics_not_static_var(binfile: PEImage, name: str):
     node = get_node(analysis, binfile.get_abs_addr(3, 0x10))
     assert node.static_fn_var is False
     assert node.parent_function is None
+
+
+def test_node_aliases():
+    """Should keep the names of all symbols folded into the same address."""
+    node = CvdumpNode(section=1, offset=0, addr=0x1000)
+    node.set_decorated("??_7A@@6B@")
+    node.set_decorated("??_7B@@6B@")
+    assert node.decorated_name == "??_7B@@6B@"
+    assert node.symbol_aliases == ["??_7A@@6B@", "??_7B@@6B@"]
+    assert node.name_aliases == ["A::`vftable'", "B::`vftable'"]
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_node_float_folded_with_string(reverse: bool):
+    """Prefer the float regardless of the order of symbols."""
+    names = ["__real@00000000", "??_C@_13FPGAJAPJ@?$AA?$AA?$AA?$AA@"]
+    node = CvdumpNode(section=1, offset=0, addr=0x1000)
+    for name in reversed(names) if reverse else names:
+        node.set_decorated(name)
+
+    assert node.node_type == EntityType.FLOAT
+    assert node.confirmed_size == 4
+
+
+def test_library_contributions_without_symbol(binfile: PEImage):
+    """Functions and variables of a library that have no symbol are named after the
+    library and the checksum. The object file and the address do not matter."""
+    parser = CvdumpParser()
+    parser.modules = [
+        ModuleEntry(id=1, lib="C:\\lib\\Vorbis.lib", obj="floor1.obj"),
+        ModuleEntry(id=2, lib="", obj="main.obj"),
+    ]
+    parser.sizerefs = [
+        SizeRefEntry(1, 1, 0x1000, 16, 0x60501020, 0xF49076D2),
+        SizeRefEntry(1, 1, 0x1010, 16, 0x60501020, 0),
+        SizeRefEntry(1, 1, 0x1020, 16, 0x60501020, 0x1234),
+        SizeRefEntry(2, 1, 0x1030, 16, 0x60501020, 0x5678),
+    ]
+    parser.read_section(
+        "PUBLICS", "S_PUB32: [0001:00001020], Flags: 00000002, _public\n"
+    )
+    analysis = CvdumpAnalysis(parser, binfile)
+
+    node = get_node(analysis, binfile.get_abs_addr(1, 0x1000))
+    assert node.name() == "vorbis.lib#f49076d2"
+    assert node.size() == 16
+    # It could be data in a code section.
+    assert node.node_type is None
+
+    # No checksum
+    assert get_node(analysis, binfile.get_abs_addr(1, 0x1010)).name() is None
+    # Has a symbol
+    assert get_node(analysis, binfile.get_abs_addr(1, 0x1020)).name() == "_public"
+    # Not from a library
+    assert get_node(analysis, binfile.get_abs_addr(1, 0x1030)).name() is None

@@ -96,6 +96,10 @@ class ProjectFileTarget(BaseModel):
         default_factory=list,
     )
     encoding: str | None = Field(default=None)
+    binary_encoding: str | None = Field(
+        validation_alias=AliasChoices("binary-encoding", "binary_encoding"),
+        default=None,
+    )
     ghidra: YmlGhidraConfig = Field(default_factory=YmlGhidraConfig.default)
     report: YmlReportConfig = Field(default_factory=YmlReportConfig.default)
     marker_aliases: dict[str, str] = Field(

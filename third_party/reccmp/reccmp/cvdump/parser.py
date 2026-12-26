@@ -76,6 +76,10 @@ class SizeRefEntry(NamedTuple):
     offset: int
     size: int
 
+    # The PDB has these, but cvdump does not display them.
+    characteristics: int = 0
+    data_crc: int = 0
+
 
 class GdataEntry(NamedTuple):
     """global variables"""

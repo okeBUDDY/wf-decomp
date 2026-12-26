@@ -538,3 +538,50 @@ def test_display_signed_unsigned(
 
     assert c is not None
     assert c.compared[0].values[0] == text
+
+
+def test_compare_raw_pointers(db: EntityDb, types: TypesDb):
+    """Without a type, look for pointers to the same thing in the raw data."""
+    with db.batch() as batch:
+        batch.set(ImageId.RECOMP, 0x2000, type=EntityType.DATA, name="table", size=8)
+        batch.match(0x1000, 0x2000)
+        batch.set(ImageId.RECOMP, 0x200C, type=EntityType.DATA, name="target", size=4)
+        batch.match(0x1008, 0x200C)
+
+    # Pointer to the start of the target, pointer to the target plus 2.
+    orig = RawImage.from_memory(
+        b"\x08\x10\x00\x00\x0a\x10\x00\x00", base_addr=0x1000, bss=16
+    )
+    recomp = RawImage.from_memory(
+        b"\x0c\x20\x00\x00\x0e\x20\x00\x00", base_addr=0x2000, bss=16
+    )
+    c = VariableComparator(db, types, orig, recomp).compare_variable(
+        get_match(db, 0x1000)
+    )
+    assert c.raw_only
+    assert c.result == CompareResult.MATCH
+
+    # The second pointer has a different offset.
+    recomp = RawImage.from_memory(
+        b"\x0c\x20\x00\x00\x0f\x20\x00\x00", base_addr=0x2000, bss=16
+    )
+    c = VariableComparator(db, types, orig, recomp).compare_variable(
+        get_match(db, 0x1000)
+    )
+    assert c.result == CompareResult.WARN
+    assert all(item.match for item in c.compared[:4])
+    assert not all(item.match for item in c.compared[4:])
+
+
+def test_compare_80_bit_float(db: EntityDb, types: TypesDb):
+    """Should compare types that are unpacked as bytes."""
+    create_matched_variable(db, 0, data_type=CVInfoTypeEnum.T_REAL80)
+    orig = RawImage.from_memory(b"\x00" * 7 + b"\x80\xff\x7f")
+    recomp = RawImage.from_memory(b"\x00" * 7 + b"\x80\xff\xff")
+
+    c = VariableComparator(db, types, orig, orig).compare_variable(get_match(db, 0))
+    assert len(c.compared) == 1
+    assert c.result == CompareResult.MATCH
+
+    c = VariableComparator(db, types, orig, recomp).compare_variable(get_match(db, 0))
+    assert c.result == CompareResult.DIFF

@@ -3,7 +3,7 @@ import logging
 from dataclasses import dataclass
 from enum import Enum
 from typing import NamedTuple
-from struct import unpack, error as StructError
+from struct import unpack, unpack_from, error as StructError
 from typing_extensions import Self
 from reccmp.formats import Image
 from reccmp.formats.exceptions import InvalidVirtualReadError
@@ -316,6 +316,28 @@ class VariableComparator:
             recomp_addr - recomp_ent.recomp_addr
         )
 
+    def find_raw_pointers(self, orig_data: bytes, recomp_data: bytes) -> set[int]:
+        """Raw data may have pointers. The binary does not say where they are, so look
+        for aligned values that point at the same thing in each address space.
+        Returns the offset of each byte that is part of a pointer."""
+        offsets: set[int] = set()
+
+        for i in range(0, len(orig_data) - 3, 4):
+            (orig_val,) = unpack_from("<I", orig_data, i)
+            (recomp_val,) = unpack_from("<I", recomp_data, i)
+            if (
+                orig_val != recomp_val
+                and self.orig_bin.is_valid_vaddr(orig_val)
+                and self.recomp_bin.is_valid_vaddr(recomp_val)
+                and (
+                    self.is_pointer_match(orig_val, recomp_val)
+                    or self.is_pointer_match_to_offset(orig_val, recomp_val)
+                )
+            ):
+                offsets.update(range(i, i + 4))
+
+        return offsets
+
     def compare_variable(self, var: ReccmpMatch) -> ComparisonItem:
         # pylint: disable=too-many-locals
         assert var.name is not None
@@ -330,7 +352,10 @@ class VariableComparator:
         # Reading from recomp should never fail, so if it does, raising an exception is correct
         recomp_block = DataBlock.read(var.recomp_addr, layout.size, self.recomp_bin)
 
+        raw_pointers: set[int] = set()
+
         if layout.is_raw:
+            raw_pointers = self.find_raw_pointers(orig_block.data, recomp_block.data)
             # Splits `bytes` to `tuple[int]`.
             orig_data = tuple(orig_block.data)
             recomp_data = tuple(recomp_block.data)
@@ -363,7 +388,10 @@ class VariableComparator:
                 # For non-pointers, compare the bytes.
                 start = member.offset
                 end = start + CvdumpTypeMap[member.type].size
-                match = orig_block.data[start:end] == recomp_block.data[start:end]
+                match = (
+                    orig_block.data[start:end] == recomp_block.data[start:end]
+                    or start in raw_pointers
+                )
                 value_a = str(orig_val)
                 value_b = str(recomp_val)
 

@@ -148,7 +148,12 @@ def get_format_string(scalars: list[FieldListItem]) -> str:
     for scalar in scalars:
         if scalar.offset > next_offset:
             parts.append(f"{scalar.offset - next_offset}x")
-        parts.append(CvdumpTypeMap[scalar.type].fmt)
+        fmt = CvdumpTypeMap[scalar.type].fmt
+        # Types without a struct format (e.g. 80-bit floats) have a repeat count.
+        # Unpack these as a single `bytes` value, so that each scalar has one value.
+        if len(fmt) > 1:
+            fmt = f"{CvdumpTypeMap[scalar.type].size}s"
+        parts.append(fmt)
         next_offset = scalar.offset + CvdumpTypeMap[scalar.type].size
 
     format_string = "".join(parts)

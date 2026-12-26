@@ -157,6 +157,9 @@ class RecCmpPartialTarget:
     # Encoding of the source code files for this target.
     encoding: str | None = None
 
+    # Encoding of the strings in the binaries, if not the same as the source code.
+    binary_encoding: str | None = None
+
     # Relative (to project root) directory of source code files for this target.
     source_paths: tuple[Path, ...] = tuple()
 
@@ -219,6 +222,9 @@ class RecCmpTarget:
     marker_aliases: dict[str, str] = field(default_factory=dict)
 
     options: YmlOptions = field(default_factory=YmlOptions)
+
+    # Encoding of the strings in the binaries, if not the same as the source code.
+    binary_encoding: str | None = None
 
 
 class RecCmpProject:
@@ -291,6 +297,7 @@ class RecCmpProject:
             recompiled_path=target.recompiled_path,
             recompiled_pdb=target.recompiled_pdb,
             encoding=target.encoding,
+            binary_encoding=target.binary_encoding,
             source_paths=target.source_paths,
             ghidra_config=ghidra,
             data_sources=data_sources,
@@ -413,6 +420,7 @@ class RecCmpProject:
                 filename=target.filename,
                 sha256=target.hash.sha256,
                 encoding=target.encoding,
+                binary_encoding=target.binary_encoding,
                 source_paths=source_paths,
                 ghidra_config=ghidra,
                 data_sources=data_sources,

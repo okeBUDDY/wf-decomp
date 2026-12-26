@@ -66,6 +66,11 @@ class CsvValuesType(TypedDict):
     name: NotRequired[str]
     size: NotRequired[int]
     symbol: NotRequired[str]
+    module: NotRequired[str]
+
+    # Address of the function that has this static variable.
+    parent_function: NotRequired[int]
+    static_var: NotRequired[bool]
 
     # Set implicitly via type for now
     stub: NotRequired[bool]
@@ -142,6 +147,13 @@ def _convert_attrs(values: Iterable[tuple[str, str]]) -> CsvValuesType:
 
         if key == "name":
             output["name"] = value
+
+        if key == "module":
+            output["module"] = value.strip().lower()
+
+        if key == "parent_function":
+            output["parent_function"] = decimal_or_hex(value)
+            output["static_var"] = True
 
         if key == "size":
             output["size"] = decimal_or_hex(value)

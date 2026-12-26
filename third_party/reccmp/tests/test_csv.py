@@ -528,3 +528,25 @@ def test_size_invalid_hex_prefix_only():
     """Throw for hex prefix without any digits."""
     with pytest.raises(CsvInvalidNumberError):
         list(csv_parse("address,size\n1000,0x"))
+
+
+def test_module_and_parent_function():
+    """The module is the name of the source or object file, without the extension.
+    A variable with a parent function is a static variable."""
+
+    text = dedent("""\
+        address,name,module,parent_function
+        1000,main,CRT0,
+        2000,count,crt0,0x1000""")
+    assert list(csv_parse(text)) == [
+        (0x1000, {"name": "main", "module": "crt0"}),
+        (
+            0x2000,
+            {
+                "name": "count",
+                "module": "crt0",
+                "parent_function": 0x1000,
+                "static_var": True,
+            },
+        ),
+    ]

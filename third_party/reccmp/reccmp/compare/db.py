@@ -33,6 +33,16 @@ class EntityKeyValueStore(TypedDict):
     symbol: NotRequired[str | None]
     """The unique mangled/linker name for this entity."""
 
+    symbol_aliases: NotRequired[list[str]]
+    """All mangled/linker names at this address, if there is more than one."""
+
+    name_aliases: NotRequired[list[str]]
+    """All user-facing names at this address, if there is more than one."""
+
+    module: NotRequired[str]
+    """Stem of the object file (recomp) or source file (orig) that defines
+    this function or variable."""
+
     type: NotRequired[EntityType | None]
     """What kind of entity this is."""
 
@@ -300,7 +310,8 @@ class EntityBatch:
 
         # This should have the same effect as the original implementation
         # that used two dicts to check uniqueness during each call to match().
-        for orig, recomp in self._matches:
+        # Repeating the same pair is not a collision. (e.g. folded functions)
+        for orig, recomp in dict.fromkeys(self._matches):
             if orig not in used_orig and recomp not in used_recomp:
                 used_orig.add(orig)
                 used_recomp.add(recomp)

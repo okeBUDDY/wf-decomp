@@ -61,6 +61,10 @@ The `"name"` field is the name for the entity, as you would expect. `"size"` is 
 
 These are the same categories used in the [code annotations](./annotations.md). `LINE` is not yet supported in CSV.
 
+`"module"` is the name of the source or object file without its extension. If several files have a static function or variable with the same name, this tells them apart.
+
+`"parent_function"` is for a static variable inside a function. It is the address of that function. Use the `0x` prefix.
+
 ### Finer points
 
 For a delimiter, you can use a comma, the pipe, or a tab. These files are called CSV even when the delimiter is not the comma.

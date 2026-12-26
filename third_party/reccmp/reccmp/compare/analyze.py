@@ -18,7 +18,7 @@ from reccmp.analysis import (
     find_import_thunks,
     find_vtordisp,
     find_eh_handlers,
-    is_likely_latin1,
+    is_likely_string,
 )
 from reccmp.analysis.crt_startup import (
     detect_crt_startup_arrays,
@@ -93,15 +93,17 @@ def create_analysis_strings(
             if addr in last_range:
                 continue
 
-            if is_likely_latin1(string) and not db.intersects(img_id, addr):
+            if is_likely_string(string, encoding) and not db.intersects(img_id, addr):
+                # Number of bytes, including null-terminator
+                size = len(string.encode(encoding)) + 1
                 batch.set(
                     img_id,
                     addr,
                     type=EntityType.STRING,
                     name=entity_name_from_string(string),
-                    size=len(string) + 1,  # including null-terminator
+                    size=size,
                 )
-                last_range = range(addr, addr + len(string) + 1)
+                last_range = range(addr, addr + size)
 
 
 def create_analysis_floats(
@@ -175,6 +177,15 @@ def create_import_thunks(db: EntityDb, image_id: ImageId, binfile: Image):
 
     with db.batch() as batch:
         for thunk in find_import_thunks(binfile):
+            # A function may end with a tail call to an imported function.
+            # That is not a thunk: it would cut the function short.
+            parent = db.get(image_id, thunk.addr, exact=False)
+            if parent is not None and parent.entity_type == EntityType.FUNCTION:
+                start = parent.addr(image_id)
+                assert start is not None
+                if start < thunk.addr < start + parent.any_size(image_id):
+                    continue
+
             batch.set(
                 image_id,
                 thunk.addr,

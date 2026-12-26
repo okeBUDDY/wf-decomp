@@ -1,3 +1,4 @@
+import codecs
 import re
 from bisect import bisect_left
 from typing import Iterable, Iterator, NamedTuple
@@ -11,6 +12,18 @@ def is_likely_latin1(string) -> bool:
     We exclude bytes not in the Latin1 (ISO/IEC 8859-1) character set
     and also assume the string begins with an ASCII character."""
     return r_likely_string.fullmatch(string) is not None
+
+
+def is_likely_string(string: str, encoding: str) -> bool:
+    """Same purpose as is_likely_latin1, for any encoding. In a multi-byte
+    encoding (e.g. Shift-JIS) a real string may begin with any character, so
+    we can only require that all of them are printable."""
+    if codecs.lookup(encoding).name in ("ascii", "iso8859-1"):
+        return is_likely_latin1(string)
+
+    return len(string) > 0 and all(
+        c.isprintable() or c in "\t\r\n\u3000" for c in string
+    )
 
 
 class StringConstant(NamedTuple):

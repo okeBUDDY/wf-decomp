@@ -522,3 +522,41 @@ def test_create_seh_entities(db: EntityDb, image_id: ImageId):
     e = db.get(image_id, funcinfo_addr)
     assert e is not None
     assert e.get("type") == EntityType.DATA
+
+
+def test_create_analysis_strings_multibyte(db: EntityDb):
+    """The size of a string is in bytes and not in characters.
+    The latin1 rules must not reject text in another encoding."""
+    binfile = Mock(spec=[])
+    binfile.relocations = set()
+
+    with patch(
+        "reccmp.compare.analyze.find_string_consts",
+        return_value=[(100, "日本語"), (200, "\x01\x02")],
+    ):
+        create_analysis_strings(db, ImageId.ORIG, binfile, [], "cp932")
+
+    e = db.get(ImageId.ORIG, 100)
+    assert e is not None
+    assert e.any_size() == 7
+
+    # Not printable
+    assert db.get(ImageId.ORIG, 200) is None
+
+
+def test_create_import_thunks_tail_call(db: EntityDb):
+    """A jump to an imported function inside of a known function is not a thunk."""
+    with db.batch() as batch:
+        batch.set(ImageId.ORIG, 100, type=EntityType.FUNCTION, size=30)
+
+    with patch(
+        "reccmp.compare.analyze.find_import_thunks",
+        return_value=[
+            Mock(addr=124, import_addr=500, size=6),
+            Mock(addr=130, import_addr=500, size=6),
+        ],
+    ):
+        create_import_thunks(db, ImageId.ORIG, Mock(spec=PEImage))
+
+    assert db.get(ImageId.ORIG, 124) is None
+    assert db.get(ImageId.ORIG, 130) is not None

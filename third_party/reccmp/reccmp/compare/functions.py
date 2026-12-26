@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 from functools import cache, partial
+from itertools import product
 import struct
-from typing import Callable
+from typing import Callable, Sequence
 from reccmp.compare.lines import LinesDb
+from reccmp.difflib import SequenceMatcher
 from reccmp.compare.pinned_sequences import SequenceMatcherWithPins
 from reccmp.compare.asm.fixes import assert_fixup, find_effective_match
 from reccmp.compare.asm.parse import AsmExcerpt, ParseAsm
@@ -21,7 +23,7 @@ from reccmp.formats.exceptions import (
     InvalidVirtualReadError,
 )
 from reccmp.formats import Image, PEImage
-from reccmp.types import ImageId
+from reccmp.types import EntityType, ImageId
 
 
 def has_asserts(image: Image) -> bool:
@@ -175,6 +177,10 @@ class FunctionComparator:
         if has_asserts(self.recomp_bin):
             assert_fixup(recomp_combined)
 
+        self._normalize_end_pointers(
+            orig_combined, orig_raw, recomp_combined, recomp_raw
+        )
+
         line_annotations = self._collect_line_annotations(recomp_combined)
 
         line_pins = self._compute_line_pins(
@@ -184,6 +190,83 @@ class FunctionComparator:
         return self._compare_function_assembly(
             orig_combined, recomp_combined, line_pins
         )
+
+    def _instruction_pointers(
+        self, addr: int, start: int, raw: bytes, addrs: Sequence[int], image_id: ImageId
+    ) -> dict[int, str]:
+        """Exact addresses of variables used in this instruction with the name
+        that ParseAsm would have used in the text."""
+        end = next((a for a in addrs if a > addr), start + len(raw))
+        code = raw[addr - start : end - start]
+        names = {}
+        for i in range(len(code) - 3):
+            (value,) = struct.unpack_from("<L", code, i)
+            entity = self.db.get(image_id, value, exact=True)
+            if entity is not None and (name := entity.match_name()) is not None:
+                names[value] = name
+
+        return names
+
+    def _array_end(self, orig_addr: int, recomp_addr: int) -> str | None:
+        """If both addresses are one past the end of the same variable,
+        return a name for that location."""
+        entity = self.db.get(ImageId.ORIG, orig_addr - 1, exact=False)
+        if (
+            isinstance(entity, ReccmpMatch)
+            and entity.entity_type == EntityType.DATA
+            and (size := entity.any_size()) > 0
+            and entity.orig_addr + size == orig_addr
+            and entity.recomp_addr + size == recomp_addr
+        ):
+            return entity.match_name(f"+{size}")
+
+        return None
+
+    def _normalize_end_pointers(
+        self,
+        orig: AsmExcerpt,
+        orig_raw: bytes,
+        recomp: AsmExcerpt,
+        recomp_raw: bytes,
+    ):
+        """A loop over an array may compare with the address after its end. We would
+        display this as whatever variable comes next, and that is not the same one if
+        the variables are in a different order. Use the name of the array instead."""
+        orig_addrs, orig_asm = orig
+        recomp_addrs, recomp_asm = recomp
+        if not self.is_32bit or orig_asm == recomp_asm:
+            return
+
+        matcher = SequenceMatcher(orig_asm, recomp_asm)
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag != "replace" or i2 - i1 != j2 - j1:
+                continue
+
+            for i, j in zip(range(i1, i2), range(j1, j2)):
+                orig_addr, recomp_addr = orig_addrs[i], recomp_addrs[j]
+                if orig_addr is None or recomp_addr is None:
+                    continue
+
+                orig_ptrs = self._instruction_pointers(
+                    orig_addr, orig_addrs[0], orig_raw, orig_addrs, ImageId.ORIG
+                )
+                recomp_ptrs = self._instruction_pointers(
+                    recomp_addr,
+                    recomp_addrs[0],
+                    recomp_raw,
+                    recomp_addrs,
+                    ImageId.RECOMP,
+                )
+                for (orig_ptr, orig_name), (recomp_ptr, recomp_name) in product(
+                    orig_ptrs.items(), recomp_ptrs.items()
+                ):
+                    name = self._array_end(orig_ptr, recomp_ptr)
+                    if name is None:
+                        continue
+
+                    orig_text = orig_asm[i].replace(orig_name, name)
+                    if orig_text == recomp_asm[j].replace(recomp_name, name):
+                        orig_asm[i] = recomp_asm[j] = orig_text
 
     @staticmethod
     def _print_recomp_instruction(

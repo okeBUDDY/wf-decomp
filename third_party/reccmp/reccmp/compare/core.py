@@ -97,6 +97,7 @@ class Compare:
         pdb_file: CvdumpAnalysis,
         target_id: str,
         encoding: str | None = None,
+        binary_encoding: str | None = None,
         code_files: list[TextFile] | None = None,
         data_sources: list[TextFile] | None = None,
         project_aliases: ProjectAliases | None = None,
@@ -106,7 +107,7 @@ class Compare:
         self.cvdump_analysis = pdb_file
         self.target_id = target_id
         self.src_encoding = encoding or "utf-8"
-        self.bin_encoding = encoding or "latin1"
+        self.bin_encoding = binary_encoding or encoding or "latin1"
         self.project_aliases = normalize_project_aliases(project_aliases or {})
 
         if isinstance(code_files, list):
@@ -309,6 +310,7 @@ class Compare:
             pdb_file,
             target_id=target.target_id,
             encoding=target.encoding,
+            binary_encoding=target.binary_encoding,
             data_sources=data_sources,
             code_files=code_files,
             project_aliases=project_aliases,

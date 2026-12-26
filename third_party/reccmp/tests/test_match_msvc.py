@@ -1018,3 +1018,73 @@ def test_match_imports(db: EntityDb):
     e = get_entity(db, ImageId.ORIG, 200)
     assert e is not None
     assert e.recomp_addr == 200
+
+
+#### Folded (/OPT:ICF) and same-name entities ####
+
+
+def test_match_symbols_alias(db: EntityDb):
+    """Should match any symbol that was folded into the address."""
+    with db.batch() as batch:
+        batch.set(ImageId.ORIG, 123, symbol="hello")
+        batch.set(
+            ImageId.RECOMP, 555, symbol="world", symbol_aliases=["hello", "world"]
+        )
+
+    match_symbols(db)
+
+    assert get_entity(db, ImageId.ORIG, 123).recomp_addr == 555
+
+
+def test_match_functions_alias(db: EntityDb):
+    with db.batch() as batch:
+        batch.set(ImageId.ORIG, 123, name="A::x", type=EntityType.FUNCTION)
+        batch.set(
+            ImageId.RECOMP,
+            555,
+            name="B::x",
+            name_aliases=["A::x", "B::x"],
+            type=EntityType.FUNCTION,
+        )
+
+    match_functions(db)
+
+    assert get_entity(db, ImageId.ORIG, 123).recomp_addr == 555
+
+
+def test_match_vtables_alias(db: EntityDb):
+    with db.batch() as batch:
+        batch.set(ImageId.ORIG, 123, name="A", type=EntityType.VTABLE)
+        batch.set(
+            ImageId.RECOMP,
+            555,
+            name="B::`vftable'",
+            name_aliases=["A::`vftable'", "B::`vftable'"],
+            type=EntityType.VTABLE,
+        )
+
+    match_vtables(db)
+
+    assert get_entity(db, ImageId.ORIG, 123).recomp_addr == 555
+
+
+@pytest.mark.parametrize(
+    "entity_type, match_fn",
+    (
+        (EntityType.DATA, match_variables),
+        (EntityType.FUNCTION, match_functions),
+    ),
+)
+def test_match_same_name_by_module(db: EntityDb, entity_type, match_fn):
+    """Should use the module to choose between entities with the same name."""
+    with db.batch() as batch:
+        batch.set(ImageId.ORIG, 100, name="x", type=entity_type)
+        batch.set(ImageId.ORIG, 200, name="x", type=entity_type, module="b")
+        batch.set(ImageId.RECOMP, 500, name="x", type=entity_type, module="b")
+        batch.set(ImageId.RECOMP, 600, name="x", type=entity_type, module="a")
+
+    match_fn(db)
+
+    assert get_entity(db, ImageId.ORIG, 200).recomp_addr == 500
+    # Takes what is left
+    assert get_entity(db, ImageId.ORIG, 100).recomp_addr == 600
