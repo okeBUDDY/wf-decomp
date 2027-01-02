@@ -649,3 +649,11 @@ Compiler behaviour that the source depends on:
   come later in link order, so a COMDAT would sit in a later object); the `HLImage`
   constructor, `Load` and `Release` live in `hl_image.cpp`'s objects; `Object::Log` is out
   of line in `object.cpp` (obj09).
+
+## License
+
+Our original work (the tools and this README) is under the MIT license, see [LICENSE](LICENSE).
+It does not cover the decompiled code in `src/` and `res/`, the data about the exe in `config/`
+or the title image: the rights to the game belong to its author, and no license is granted for
+them.
+`third_party/reccmp`, with our changes, stays under its own license (AGPL-3.0-or-later).
